@@ -115,7 +115,6 @@ wasm-opt-features = [
     "--strip-debug",
     "--strip-producers",
 ]
-env = "PROD"
 
 # Lint policy shared by every crate (`[lints] workspace = true`).
 [workspace.lints.rust]

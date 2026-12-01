@@ -14,7 +14,9 @@
 
 use leptos::prelude::LeptosOptions;
 use shared::AppPage;
-use spodeian_web_utils::pwa::{finalise_static_site, html_files, strip_nonce};
+use spodeian_web_utils::pwa::{
+    finalise_static_site, generate_robots_txt, generate_sitemap_xml, html_files, strip_nonce,
+};
 #[cfg(test)]
 use spodeian_web_utils::pwa::{inline_script_hashes, precache_url, remove_nonce};
 use std::path::Path;
@@ -24,31 +26,64 @@ const OUTPUT_NAME: &str = "web";
 const SITE_PKG_DIR: &str = "pkg";
 const DEFAULT_BASE_URL: &str = "https://example.spodeian.trade";
 
-/// Builds a deterministic XML sitemap from the application's static route list.
-pub fn generate_sitemap_xml(base_url: &str, pages: &[AppPage]) -> String {
-    let base = base_url.trim_end_matches('/');
-    let mut xml = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
-    );
-    for &page in pages {
-        let priority = if page == AppPage::Dashboard {
-            "1.0"
-        } else {
-            "0.8"
-        };
-        xml.push_str(&format!(
-            "  <url><loc>{base}{}</loc><priority>{priority}</priority></url>\n",
-            page.path()
-        ));
-    }
-    xml.push_str("</urlset>\n");
-    xml
+/// Builds the route tuple slice expected by `spodeian_web_utils::pwa::generate_sitemap_xml`.
+#[must_use]
+pub fn sitemap_routes(pages: &[AppPage]) -> Vec<(&'static str, &'static str)> {
+    pages
+        .iter()
+        .map(|page| {
+            let priority = if page == &AppPage::Dashboard {
+                "1.0"
+            } else {
+                "0.8"
+            };
+            (page.path(), priority)
+        })
+        .collect()
 }
 
-/// Builds a `robots.txt` file pointing crawlers to the generated `sitemap.xml`.
-pub fn generate_robots_txt(base_url: &str) -> String {
-    let base = base_url.trim_end_matches('/');
-    format!("User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n")
+/// Builds the `robots.txt` contents, blocking indexing on non-production previews when
+/// `noindex` is enabled.
+#[must_use]
+pub fn robots_txt_for(base_url: &str, noindex: bool) -> String {
+    if noindex {
+        "User-agent: *\nDisallow: /\n".to_string()
+    } else {
+        generate_robots_txt(base_url)
+    }
+}
+
+/// Inserts `X-Robots-Tag: noindex, nofollow` under the top-level `/*` `_headers` rule idempotently.
+#[must_use]
+pub fn apply_noindex_header(headers: &str) -> String {
+    if headers.contains("X-Robots-Tag:") {
+        return headers.to_string();
+    }
+    let newline = if headers.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let mut out = String::with_capacity(headers.len() + 36);
+    let mut inserted = false;
+    for segment in headers.split_inclusive('\n') {
+        out.push_str(segment);
+        if !inserted && segment.trim() == "/*" {
+            out.push_str("  X-Robots-Tag: noindex, nofollow");
+            out.push_str(newline);
+            inserted = true;
+        }
+    }
+    if !inserted {
+        if !out.is_empty() && !out.ends_with('\n') {
+            out.push_str(newline);
+        }
+        out.push_str("/*");
+        out.push_str(newline);
+        out.push_str("  X-Robots-Tag: noindex, nofollow");
+        out.push_str(newline);
+    }
+    out
 }
 
 #[tokio::main]
@@ -57,6 +92,9 @@ async fn main() {
         .nth(1)
         .unwrap_or_else(|| "target/site".to_string());
     let base_url = std::env::var("SITE_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_string());
+    let noindex = std::env::var("ROBOTS_NOINDEX")
+        .ok()
+        .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"));
 
     let options = LeptosOptions::builder()
         .output_name(OUTPUT_NAME)
@@ -83,14 +121,18 @@ async fn main() {
     }
 
     let site_dir = Path::new(&site_root);
+    let routes = sitemap_routes(&AppPage::ALL);
     if let Err(e) = std::fs::write(
         site_dir.join("sitemap.xml"),
-        generate_sitemap_xml(&base_url, &AppPage::ALL),
+        generate_sitemap_xml(&base_url, &routes),
     ) {
         eprintln!("error: could not write sitemap.xml: {e}");
         std::process::exit(1);
     }
-    if let Err(e) = std::fs::write(site_dir.join("robots.txt"), generate_robots_txt(&base_url)) {
+    if let Err(e) = std::fs::write(
+        site_dir.join("robots.txt"),
+        robots_txt_for(&base_url, noindex),
+    ) {
         eprintln!("error: could not write robots.txt: {e}");
         std::process::exit(1);
     }
@@ -98,6 +140,22 @@ async fn main() {
     if let Err(e) = finalise_static_site(site_dir, &pages) {
         eprintln!("error: could not finalise the site: {e}");
         std::process::exit(1);
+    }
+
+    if noindex {
+        let headers_path = site_dir.join("_headers");
+        match std::fs::read_to_string(&headers_path) {
+            Ok(headers) => {
+                if let Err(e) = std::fs::write(&headers_path, apply_noindex_header(&headers)) {
+                    eprintln!("error: could not update {}: {e}", headers_path.display());
+                    std::process::exit(1);
+                }
+            }
+            Err(e) => {
+                eprintln!("error: could not read {}: {e}", headers_path.display());
+                std::process::exit(1);
+            }
+        }
     }
 
     println!(
@@ -109,7 +167,8 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::{
-        generate_robots_txt, generate_sitemap_xml, inline_script_hashes, precache_url, remove_nonce,
+        apply_noindex_header, generate_robots_txt, generate_sitemap_xml, inline_script_hashes,
+        precache_url, remove_nonce, robots_txt_for, sitemap_routes,
     };
     use shared::AppPage;
 
@@ -158,7 +217,8 @@ mod tests {
 
     #[test]
     fn generates_sitemap_and_robots_for_all_routes() {
-        let xml = generate_sitemap_xml("https://app.spodeian.trade/", &AppPage::ALL);
+        let routes = sitemap_routes(&AppPage::ALL);
+        let xml = generate_sitemap_xml("https://app.spodeian.trade/", &routes);
         assert!(xml.contains("<loc>https://app.spodeian.trade/</loc>"));
         assert!(xml.contains("<loc>https://app.spodeian.trade/analytics</loc>"));
         assert!(xml.contains("<loc>https://app.spodeian.trade/about</loc>"));
@@ -166,5 +226,20 @@ mod tests {
         let robots = generate_robots_txt("https://app.spodeian.trade/");
         assert!(robots.contains("Allow: /"));
         assert!(robots.contains("Sitemap: https://app.spodeian.trade/sitemap.xml"));
+    }
+
+    #[test]
+    fn noindex_blocks_crawlers_and_adds_x_robots_tag() {
+        let blocked = robots_txt_for("https://dev.spodeian.trade", true);
+        assert_eq!(blocked, "User-agent: *\nDisallow: /\n");
+        assert!(!blocked.contains("Sitemap:"));
+
+        let allowed = robots_txt_for("https://app.spodeian.trade", false);
+        assert!(allowed.contains("Allow: /"));
+
+        let sample_headers = "/*\n  X-Frame-Options: SAMEORIGIN\n";
+        let updated = apply_noindex_header(sample_headers);
+        assert!(updated.contains("/*\n  X-Robots-Tag: noindex, nofollow\n  X-Frame-Options:"));
+        assert_eq!(apply_noindex_header(&updated), updated);
     }
 }
