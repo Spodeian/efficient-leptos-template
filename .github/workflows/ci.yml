@@ -326,7 +326,7 @@ jobs:
           ! grep -q 'nonce=' target/site/index.html
       # End-to-end: a real browser against the built site (and API, when present), served by
       # wrangler dev exactly as production serves it. See TESTING.md.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
