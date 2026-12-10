@@ -1,5 +1,5 @@
 # Response headers for static hosts that read this file (Cloudflare Pages, Netlify).
-# The web build (`ssg`) replaces __INLINE_SCRIPT_HASHES__ with the hashes of the inline
+# The web build (`ssg`) replaces the inline script hashes placeholder with the hashes of the inline
 # scripts in the generated pages, so no 'unsafe-inline' or 'unsafe-eval' is needed.
 # style-src keeps 'unsafe-inline' because components use inline style attributes.
 # The cloudflareinsights.com entries are only needed if Cloudflare Web Analytics is on.

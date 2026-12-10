@@ -29,9 +29,16 @@ fi
 # rust-toolchain.toml selects the toolchain and installs the wasm32 target on first use.
 rustc --version
 
+if [ "${WRANGLER_ENV:-}" = "dev" ]; then
+    export ROBOTS_NOINDEX="${ROBOTS_NOINDEX:-1}"
+fi
 bash scripts/build-web.sh
 
 if [ "${CLOUDFLARE_WORKER_DEPLOY:-false}" = "true" ]; then
     echo "==> Deploying with Wrangler"
-    npx --yes wrangler@4 deploy
+    if [ -n "${WRANGLER_ENV:-}" ]; then
+        npx --yes wrangler@4 deploy --env "$WRANGLER_ENV"
+    else
+        npx --yes wrangler@4 deploy
+    fi
 fi
