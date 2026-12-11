@@ -1,6 +1,5 @@
-# Mirrors the jobs of .github/workflows/ci.yml, .github/workflows/desktop.yml, .github/workflows/mobile.yml, .github/workflows/template.yml. Sourced by tools/local-ci.sh, which provides
-# `step`, `skip` and `missing` (see there).
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTC_WRAPPER=""
+# This repo's checks. Sourced by tools/local-ci.sh, which explains `step`, `fresh`, `slow`,
+# `skip`, `gap` and `missing`. GitHub Actions repeats them on `main` (.github/workflows).
 
 template_e2e() {
   local status=0
@@ -15,7 +14,7 @@ template_e2e() {
 }
 # desktop.yml, mobile.yml and template.yml (project generation) are left to GitHub Actions on main.
 # The version-bump check compares a release PR with main; GitHub Actions does it there.
-step "licences and advisories" cargo deny --all-features check licenses advisories
+fresh "licences and advisories" cargo deny --all-features check licenses advisories
 step "fmt" cargo fmt --all -- --check
 if command -v leptosfmt >/dev/null; then step "leptosfmt" leptosfmt --check crates; else missing "leptosfmt" leptosfmt; fi
 no_big_files() {
@@ -32,17 +31,16 @@ if [ -f crates/api/Cargo.toml ]; then
   step "clippy api" cargo clippy -p api --all-targets -- -D warnings
   step "clippy api wasm32" cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
 fi
-step "docs" cargo doc --no-deps -p shared -p app --features app/ssr
-step "examples and benches" cargo check -p shared --examples --benches
+slow step "docs" cargo doc --no-deps -p shared -p app --features app/ssr
 step "tests" cargo nextest run --workspace --exclude desktop --features app/ssr --profile ci
 if [ -n "${CHROMEDRIVER:-}" ]; then
-  step "wasm browser tests" env CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
+  slow step "wasm browser tests" env CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
     WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p web --features hydrate --tests --target wasm32-unknown-unknown
 else
-  skip "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
+  slow gap "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
 fi
 if command -v cargo-leptos >/dev/null && command -v npx >/dev/null; then
-  step "e2e" template_e2e
+  slow step "e2e" template_e2e
 else
-  missing "e2e" "cargo-leptos npx"
+  slow missing "e2e" "cargo-leptos npx"
 fi

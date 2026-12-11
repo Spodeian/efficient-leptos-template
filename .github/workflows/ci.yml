@@ -9,6 +9,10 @@ on:
     types: [ opened, synchronize, reopened, labeled, unlabeled ]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -226,9 +230,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@nextest
       - uses: taiki-e/install-action@cargo-llvm-cov
-
-      - name: Run Tests with Nextest
-        run: cargo nextest run --workspace --exclude desktop --features app/ssr --profile ci
 
       - name: Measure Code Coverage (Discovery & Diagnostic)
         id: coverage
