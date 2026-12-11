@@ -3,13 +3,16 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Build the site first (bash scripts/build-web.sh). wrangler dev then serves it exactly as
 // production does: static files first, and /api/* through the Worker when crates/api exists.
-const port = 8788;
+// tools/local-ci.sh gives each run on this machine its own port, so that a run never tests a
+// server another one started.
+const port = Number(process.env.E2E_PORT ?? 8788);
+const checking = !!(process.env.CI || process.env.E2E_PORT);
 const hasWorkerConfig = existsSync("../wrangler.toml");
 
 export default defineConfig({
   testDir: "tests",
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
+  forbidOnly: checking,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
@@ -24,6 +27,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/`,
     // The first run compiles the API Worker.
     timeout: 300_000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !checking,
   },
 });
