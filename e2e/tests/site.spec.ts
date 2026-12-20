@@ -67,26 +67,40 @@ test("unknown paths get the 404 page", async ({ page }) => {
   errors = errors.filter((e) => !e.includes("404 (Not Found)"));
 });
 
-// Every theme must pass WCAG 2 A/AA automated checks on every page. The theme is set the
-// way a returning visitor's saved choice would be.
+// Every theme must pass WCAG 2 A/AA automated checks on every page. Each page loads once and
+// the theme is switched in the document, which is what the theme control does; a saved
+// choice being restored on load is checked separately below.
 const themes = ["dark", "light", "high-contrast-dark", "high-contrast-light"];
-for (const theme of themes) {
-  for (const path of ["/", "/analytics", "/about"]) {
-    test(`${path} in the ${theme} theme has no detectable accessibility violations`, async ({
-      page,
-    }) => {
-      await page.addInitScript((t) => {
-        localStorage.setItem("serverless_leptos_theme", t);
-        // Report storage as evictable so the storage warning banner always renders and is
-        // checked too (whether a browser grants persistence varies between machines).
-        StorageManager.prototype.persisted = async () => false;
-      }, theme);
-      await page.goto(path);
-      await ready(page);
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expect(page.getByRole("button", { name: "Request Persistence" })).toBeVisible();
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-      expect(results.violations).toEqual([]);
+for (const path of ["/", "/analytics", "/about"]) {
+  test(`${path} in every theme has no detectable accessibility violations`, async ({ page }) => {
+    await page.addInitScript(() => {
+      // Report storage as evictable so the storage warning banner always renders and is
+      // checked too (whether a browser grants persistence varies between machines).
+      StorageManager.prototype.persisted = async () => false;
     });
-  }
+    await page.goto(path);
+    await ready(page);
+    await expect(page.getByRole("button", { name: "Request Persistence" })).toBeVisible();
+    for (const theme of themes) {
+      // Let colour transitions finish: axe would otherwise read blended mid-transition colours.
+      await page.evaluate(async (t) => {
+        document.documentElement.setAttribute("data-theme", t);
+        await Promise.all(document.getAnimations().map((a) => a.finished));
+      }, theme);
+      await expect(page.locator("html"), theme).toHaveAttribute("data-theme", theme);
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(results.violations, `${path} in the ${theme} theme`).toEqual([]);
+    }
+  });
 }
+
+test("a saved theme is restored after a reload", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  for (const theme of themes) {
+    await page.evaluate((t) => localStorage.setItem("serverless_leptos_theme", t), theme);
+    await page.reload();
+    await ready(page);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  }
+});
