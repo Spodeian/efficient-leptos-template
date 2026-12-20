@@ -68,8 +68,9 @@ test("unknown paths get the 404 page", async ({ page }) => {
 });
 
 // Every theme must pass WCAG 2 A/AA automated checks on every page. Each page loads once and
-// the theme is switched in the document, which is what the theme control does; a saved
-// choice being restored on load is checked separately below.
+// the real theme control is clicked to cycle dark, light, high-contrast-dark and
+// high-contrast-light, so axe sees the control describing the active theme; a saved choice being
+// restored on load is checked separately below.
 const themes = ["dark", "light", "high-contrast-dark", "high-contrast-light"];
 for (const path of ["/", "/analytics", "/about"]) {
   test(`${path} in every theme has no detectable accessibility violations`, async ({ page }) => {
@@ -81,13 +82,12 @@ for (const path of ["/", "/analytics", "/about"]) {
     await page.goto(path);
     await ready(page);
     await expect(page.getByRole("button", { name: "Request Persistence" })).toBeVisible();
-    for (const theme of themes) {
-      // Let colour transitions finish: axe would otherwise read blended mid-transition colours.
-      await page.evaluate(async (t) => {
-        document.documentElement.setAttribute("data-theme", t);
-        await Promise.all(document.getAnimations().map((a) => a.finished));
-      }, theme);
+    const toggle = page.getByRole("button", { name: /^Theme selector/ }).first();
+    for (const [i, theme] of themes.entries()) {
+      if (i > 0) await toggle.click();
       await expect(page.locator("html"), theme).toHaveAttribute("data-theme", theme);
+      // Let colour transitions finish: axe would otherwise read blended mid-transition colours.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(results.violations, `${path} in the ${theme} theme`).toEqual([]);
     }
