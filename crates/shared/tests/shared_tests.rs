@@ -375,6 +375,10 @@ mod prop_tests {
         let summary = ComputeRuntimeSummary::current();
         assert!(summary.parallel_threads >= 1);
         assert!(summary.wgsl_shader_ready);
+        let json = serde_json::to_string(&summary).expect("summary serializes");
+        let decoded: ComputeRuntimeSummary =
+            serde_json::from_str(&json).expect("summary deserializes");
+        assert_eq!(decoded, summary);
     }
 }
 

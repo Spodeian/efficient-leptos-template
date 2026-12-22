@@ -1,14 +1,14 @@
 //! Native desktop and mobile application runner using Tauri v2.
 
-/// Tauri v2 backend IPC commands backed by native Rayon parallelism.
+/// Tauri v2 backend IPC commands.
 pub mod commands {
-    /// Returns the native desktop host compute runtime summary (Rayon thread pool and WGSL shader readiness).
+    /// Returns the native desktop host compute runtime summary.
     #[tauri::command]
     pub fn desktop_runtime_summary() -> shared::ComputeRuntimeSummary {
         shared::ComputeRuntimeSummary::current()
     }
 
-    /// Evaluates a parallel harmonic sweep on the native Tauri host via `spodeian-parallel` / Rayon.
+    /// Evaluates a harmonic sweep on the native Tauri host.
     #[tauri::command]
     pub fn compute_harmonic_sweep_native(
         config: shared::ParametricPreviewConfig,

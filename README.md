@@ -13,7 +13,7 @@ A modular Rust & [Leptos 0.8](https://leptos.dev) template with two release targ
 - **Web**: pre-rendered static HTML that hydrates in the browser (SSR + hydration, no server). Pages carry their content without JavaScript, then become interactive. Deploys to any static host (Cloudflare Pages, GitHub Pages).
 - **Desktop**: a client-side-rendered (CSR) bundle built with Trunk and loaded by Tauri v2 (Windows, macOS, Linux).
 
-The example app has a top bar, routed Dashboard (`/`), Analytics (`/analytics`), and About (`/about`) pages, interactive item management, Undo/Redo, a searchable Command Palette (`Ctrl+K`), SVG/HTML/share-link interchange, `spodeian-parallel` sweeps, bundled WGSL WebGPU shader support, Tauri v2 backend IPC commands, offline PWA support, and persistent storage built on the `spodeian-*` libraries. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for deep technical details.
+The example app has a top bar, routed Dashboard (`/`), Analytics (`/analytics`), and About (`/about`) pages, interactive item management, Undo/Redo, a searchable Command Palette (`Ctrl+K`), SVG/HTML/share-link interchange, bundled WGSL WebGPU shader support, Tauri v2 backend IPC commands, offline PWA support, and persistent storage built on the `spodeian-*` libraries. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for deep technical details.
 
 > **Web-only release?** Answer **No** to the Tauri desktop prompt (or pass `-d include_desktop=false`) for a pure serverless edge site: static SSR + WASM hydration only, with no Tauri, CSR, Trunk or mobile targets. This replaces the former `efficient-leptos-edge-template`.
 
@@ -23,9 +23,9 @@ The example app has a top bar, routed Dashboard (`/`), Analytics (`/analytics`),
 
 | Template | Best For | Architecture | Compute, GPU & Native Target |
 |---|---|---|---|
-| **`efficient-leptos-template`** *(this repo)*, desktop mode (default) | Apps shipping **both** a pre-rendered website and a native desktop/mobile executable | 5 crates (`shared`, `app`, `web`, `ssg`, `desktop`) | Static SSR + WASM `hydrate` + Tauri v2 `csr` + native Rayon IPC commands + WGSL shader ready |
-| **`efficient-leptos-template`** *(this repo)*, edge mode (`include_desktop=false`) | Pure zero-backend edge websites, SEO content, calculators, PWAs | 4 crates (`shared`, `app`, `web`, `ssg`) — zero desktop deps | Static SSR + WASM `hydrate` only, JSON-LD, `sitemap.xml`, Rayon SSR / SIMD128 WASM |
-| **`efficient-egui-template`** | Custom 2D/3D viewports, CAD/audio/science GUIs, single-binary desktop+web apps | 4 crates (`shared`, `app`, `desktop`, `web`) + `spodeian-ui` | `wgpu` (default) / `glow`, native `winit` + `mimalloc`, `spodeian-parallel` (Rayon/WASM), WGSL shader ready |
+| **`efficient-leptos-template`** *(this repo)*, desktop mode (default) | Apps shipping **both** a pre-rendered website and a native desktop/mobile executable | 5 crates (`shared`, `app`, `web`, `ssg`, `desktop`) | Static SSR + WASM `hydrate` + Tauri v2 `csr` + IPC commands + WGSL shader ready |
+| **`efficient-leptos-template`** *(this repo)*, edge mode (`include_desktop=false`) | Pure zero-backend edge websites, SEO content, calculators, PWAs | 4 crates (`shared`, `app`, `web`, `ssg`) — zero desktop deps | Static SSR + WASM `hydrate` only, JSON-LD, `sitemap.xml` |
+| **`efficient-egui-template`** | Custom 2D/3D viewports, CAD/audio/science GUIs, single-binary desktop+web apps | 4 crates (`shared`, `app`, `desktop`, `web`) + `spodeian-ui` | `wgpu` (default) / `glow`, native `winit` + `mimalloc`, WGSL shader ready |
 
 ---
 
@@ -92,7 +92,7 @@ Hydration safety rule: the first client render must match the server HTML. Defau
 - **Telemetry viewer** showing real `spodeian-telemetry` metrics and log entries, with export and clipboard confirmation only on success.
 - **Offline PWA**: network-first navigations, cache-first hashed assets, and a precache list generated at build time. The cache is versioned per build.
 - **Strict CSP & SEO**: no external hosts, no `unsafe-eval`. Inline pre-paint script (restoring both theme and dyslexia preferences before first paint without FOUT) is allowed by hash generated at build time, fonts (Atkinson Hyperlegible) are self-hosted, `<noscript>` guidance is included, and every page emits OpenGraph + canonical metadata.
-- **Cross-Target Parallel Compute & Tauri IPC (`spodeian-parallel`, WGSL, Tauri v2)**: `ParametricPreviewConfig::sample_points` and `batch_harmonic_sweep` execute across OS Rayon threads in `ssg` and Tauri (`desktop_runtime_summary`, `compute_harmonic_sweep_native` IPC commands in `crates/desktop`) while compiling transparently to WASM SIMD128 in browsers; `PARAMETRIC_HARMONIC_WGSL_SHADER` provides WebGPU shader readiness and `crates/app/src/tauri_bridge.rs` exposes safe `invoke_tauri_command()` and `runtime_environment_label()`.
+- **Compute & Tauri IPC (WGSL, Tauri v2)**: `ParametricPreviewConfig::sample_points` and `batch_harmonic_sweep` evaluate sequentially without pulling a thread pool into the default template; `PARAMETRIC_HARMONIC_WGSL_SHADER` provides WebGPU shader readiness and `crates/app/src/tauri_bridge.rs` exposes safe `invoke_tauri_command()` and `runtime_environment_label()`.
 - **Accessibility**: skip link, `aria-current` navigation, inline SVG theme icons, modal focus trapping via `trap_tab_within_element` across all dialogs, dyslexia-friendly font option, recoverable `<ErrorBoundary>` alert view, and WCAG AA contrast for text colours enforced by automated tests.
 - **Themes**: Dark, Warm Light, High Contrast Dark, and High Contrast Light applied before first paint via `spodeian-tokens` and `spodeian-leptos-ui`.
 

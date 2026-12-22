@@ -12,11 +12,11 @@ This template builds **two complementary targets from one Leptos 0.8 codebase**:
 
 ```mermaid
 graph TD
-    Shared["crates/shared<br/>Domain Models · spodeian-parallel (Rayon/WASM) · WGSL Shaders · Export/Import"]
+    Shared["crates/shared<br/>Domain Models · WGSL Shaders · Export/Import"]
     App["crates/app<br/>Leptos 0.8 UI · Tauri IPC Bridge · Analytics · UndoStack · IndexedDB Persistence"]
     Web["crates/web<br/>WASM Entrypoints (hydrate OR csr) · SCSS · PWA Service Worker · Trunk Shell"]
     Ssg["crates/ssg<br/>Static Route Generator (ssr) · sitemap.xml · robots.txt · CSP Script Hasher"]
-    Desktop["crates/desktop<br/>Tauri v2 Runner · Native Rayon IPC Handlers · Strict Webview CSP · mimalloc"]
+    Desktop["crates/desktop<br/>Tauri v2 Runner · IPC Handlers · Strict Webview CSP · mimalloc"]
 
     App --> Shared
     Web --> App
@@ -29,11 +29,11 @@ graph TD
 
 | Crate | Features | Responsibility |
 |---|---|---|
-| `crates/shared` | `std` | Portable domain models (`Item`, `ItemCollection`, `AppState`, `UndoStack`), `ComputeRuntimeSummary`, `spodeian-parallel` sweeps, WGSL compute kernel (`PARAMETRIC_HARMONIC_WGSL_SHADER`), and JSON/CSV/BSON/SVG/HTML/`#state=` interchange. |
+| `crates/shared` | *(default)* | Portable domain models (`Item`, `ItemCollection`, `AppState`, `UndoStack`), `ComputeRuntimeSummary`, WGSL compute kernel (`PARAMETRIC_HARMONIC_WGSL_SHADER`), and JSON/CSV/BSON/SVG/HTML/`#state=` interchange. |
 | `crates/app` | `ssr`, `hydrate`, `csr` *(mutually exclusive)* | Reactive Leptos views, Tauri IPC bridge (`tauri_bridge`), searchable `CommandPaletteModal`, `AnalyticsPage`, and `spodeian-cache` persistence. |
 | `crates/web` | `hydrate` OR `csr` | Compiles to `hydrate()` when bundled by `cargo-leptos` for edge web hosting, or `start()` (CSR) when bundled by Trunk inside Tauri desktop/mobile builds. |
 | `crates/ssg` | `ssr` | Generates deterministic HTML for `/`, `/analytics`, `/about`, and `/404`, strips nonces, emits `sitemap.xml` & `robots.txt`, stamps `sw.js`, and computes SHA-256 CSP inline-script hashes. |
-| `crates/desktop` | `tauri` | Native Tauri v2 host registering native Rayon-backed IPC commands (`desktop_runtime_summary`, `compute_harmonic_sweep_native`) and enforcing webview CSP. |
+| `crates/desktop` | `tauri` | Native Tauri v2 host registering IPC commands (`desktop_runtime_summary`, `compute_harmonic_sweep_native`) and enforcing webview CSP. |
 
 ---
 
@@ -46,9 +46,9 @@ Never pass `--all-features` to this workspace:
 
 ---
 
-## 3. Tauri v2 IPC & Parallel Compute (`rayon` + `wasm32` + `wgpu`)
+## 3. Tauri v2 IPC & Compute (`wasm32` + `wgpu`)
 
-- **Shared `spodeian-parallel` Sweeps**: `ParametricPreviewConfig::sample_points` and `batch_harmonic_sweep` execute across OS worker threads via **Rayon** inside `crates/ssg` and `crates/desktop` (`compute_harmonic_sweep_native`), and compile transparently to sequential SIMD128 loops on `wasm32`.
+- **Sequential Preview Sweeps**: `ParametricPreviewConfig::sample_points` and `batch_harmonic_sweep` evaluate sequentially without pulling a thread pool into the default template. Add `spodeian-parallel` when your app has CPU-bound batch work large enough to benefit from native parallelism.
 - **Safe Webview IPC (`crates/app/src/tauri_bridge.rs`)**: `is_tauri_desktop()` detects `window.__TAURI_INTERNALS__`, allowing frontend components to call `invoke_tauri_command("desktop_runtime_summary", "{}")` on desktop while staying purely in-browser on web deployments.
 - **WebGPU Compute Ready (`PARAMETRIC_HARMONIC_WGSL_SHADER`)**: Pair the bundled WGSL harmonic compute shader with `sml_kernel::WgpuContext::new_async` for GPU dispatch when `navigator.gpu` or Vulkan/Metal/DX12 is available.
 
