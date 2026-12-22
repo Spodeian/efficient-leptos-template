@@ -24,9 +24,10 @@ pub fn ItemList(
     let new_description = RwSignal::new(String::new());
     let new_priority = RwSignal::new(Priority::Medium);
 
-    let search_query = RwSignal::new(String::new());
-    let filter_priority = RwSignal::new(Option::<Priority>::None);
-    let show_completed = RwSignal::new(true);
+    let initial_config = state.get_untracked().config;
+    let search_query = RwSignal::new(initial_config.search_query);
+    let filter_priority = RwSignal::new(initial_config.filter_priority);
+    let show_completed = RwSignal::new(initial_config.show_completed);
 
     let add_item = move || {
         let title = new_title.get().trim().to_string();
@@ -283,7 +284,11 @@ pub fn ItemList(
                             placeholder="Search items by title or description..."
                             aria-label="Search items"
                             prop:value=move || search_query.get()
-                            on:input=move |ev| search_query.set(event_target_value(&ev))
+                            on:input=move |ev| {
+                                let val = event_target_value(&ev);
+                                search_query.set(val.clone());
+                                state.update(|s| s.config.search_query = val);
+                            }
                         />
                         {move || {
                             if !search_query.get().is_empty() {
@@ -291,7 +296,10 @@ pub fn ItemList(
                                     <button
                                         class="btn-clear-search"
                                         aria-label="Clear search"
-                                        on:click=move |_| search_query.set(String::new())
+                                        on:click=move |_| {
+                                            search_query.set(String::new());
+                                            state.update(|s| s.config.search_query.clear());
+                                        }
                                     >
                                         "✕"
                                     </button>
@@ -307,6 +315,13 @@ pub fn ItemList(
                         <select
                             class="select-input select-filter"
                             aria-label="Filter by priority"
+                            prop:value=move || match filter_priority.get() {
+                                None => "All",
+                                Some(Priority::Low) => "Low",
+                                Some(Priority::Medium) => "Medium",
+                                Some(Priority::High) => "High",
+                                Some(Priority::Critical) => "Critical",
+                            }
                             on:change=move |ev| {
                                 let val = event_target_value(&ev);
                                 let p = match val.as_str() {
@@ -317,20 +332,47 @@ pub fn ItemList(
                                     _ => None,
                                 };
                                 filter_priority.set(p);
+                                state.update(|s| s.config.filter_priority = p);
                             }
                         >
-                            <option value="All">"All Priorities"</option>
-                            <option value="Critical">"Critical"</option>
-                            <option value="High">"High"</option>
-                            <option value="Medium">"Medium"</option>
-                            <option value="Low">"Low"</option>
+                            <option value="All" selected=move || filter_priority.get().is_none()>
+                                "All Priorities"
+                            </option>
+                            <option
+                                value="Critical"
+                                selected=move || filter_priority.get() == Some(Priority::Critical)
+                            >
+                                "Critical"
+                            </option>
+                            <option
+                                value="High"
+                                selected=move || filter_priority.get() == Some(Priority::High)
+                            >
+                                "High"
+                            </option>
+                            <option
+                                value="Medium"
+                                selected=move || filter_priority.get() == Some(Priority::Medium)
+                            >
+                                "Medium"
+                            </option>
+                            <option
+                                value="Low"
+                                selected=move || filter_priority.get() == Some(Priority::Low)
+                            >
+                                "Low"
+                            </option>
                         </select>
 
                         <label class="toggle-label">
                             <input
                                 type="checkbox"
                                 prop:checked=move || show_completed.get()
-                                on:change=move |ev| show_completed.set(event_target_checked(&ev))
+                                on:change=move |ev| {
+                                    let checked = event_target_checked(&ev);
+                                    show_completed.set(checked);
+                                    state.update(|s| s.config.show_completed = checked);
+                                }
                             />
                             <span>"Show Completed"</span>
                         </label>

@@ -1114,7 +1114,7 @@ pub fn CommandPaletteModal(
         }
     };
 
-    let commands: Vec<(&'static str, &'static str, &'static str, &'static str)> = vec![
+    const COMMANDS: &[(&str, &str, &str, &str)] = &[
         ("nav.dashboard", "Go to Dashboard", "Navigation", "/"),
         (
             "nav.analytics",
@@ -1208,7 +1208,6 @@ pub fn CommandPaletteModal(
     view! {
         {move || {
             if is_open.get() {
-                let commands_clone = commands.clone();
                 let run_outer = run_command.clone();
                 view! {
                     <div class="modal-backdrop" on:click=move |_| close_modal()>
@@ -1247,7 +1246,7 @@ pub fn CommandPaletteModal(
                                 <div style="display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto;">
                                     {move || {
                                         let q = query.get().trim().to_ascii_lowercase();
-                                        commands_clone
+                                        COMMANDS
                                             .iter()
                                             .filter(|(id, label, cat, _)| {
                                                 q.is_empty() || label.to_ascii_lowercase().contains(&q)

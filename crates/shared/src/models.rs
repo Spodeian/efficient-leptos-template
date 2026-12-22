@@ -1,7 +1,7 @@
 //! Domain models and core state definitions.
 
 use serde::{Deserialize, Serialize};
-use spodeian_parallel::prelude::*;
+use std::borrow::Cow;
 
 pub use spodeian_tokens::ThemeMode;
 
@@ -325,7 +325,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComputeRuntimeSummary {
     /// Active runtime target and concurrency model.
-    pub runtime_label: &'static str,
+    pub runtime_label: Cow<'static, str>,
     /// Available hardware parallelism (`>= 1`).
     pub parallel_threads: usize,
     /// Whether `wasm32` SIMD128 vector instructions are enabled at compile time.
@@ -351,11 +351,11 @@ impl ComputeRuntimeSummary {
             }
         };
         let runtime_label = if cfg!(not(target_arch = "wasm32")) {
-            "Native / SSR / Tauri (Rayon Parallel Pool)"
+            Cow::Borrowed("Native / SSR / Tauri")
         } else if simd128_enabled {
-            "WASM32 Browser / Webview (SIMD128 Sequential)"
+            Cow::Borrowed("WASM32 Browser / Webview (SIMD128 Sequential)") // no-cover: wasm32-only branch
         } else {
-            "WASM32 Portable Sequential"
+            Cow::Borrowed("WASM32 Portable Sequential") // no-cover: wasm32-only branch
         };
         Self {
             runtime_label,
@@ -367,8 +367,7 @@ impl ComputeRuntimeSummary {
 }
 
 impl ParametricPreviewConfig {
-    /// Generates `count` evenly spaced `(t, y)` samples across `t in [0.0, 1.0]` using
-    /// `spodeian_parallel` (Rayon on native/Tauri/SSR hosts; sequential on `wasm32`).
+    /// Generates `count` evenly spaced `(t, y)` samples across `t in [0.0, 1.0]`.
     pub fn sample_points(&self, count: usize) -> Vec<(f32, f32)> {
         if count == 0 {
             return Vec::new();
@@ -391,7 +390,6 @@ impl ParametricPreviewConfig {
 
         let denom = (count.saturating_sub(1)).max(1) as f32;
         (0..count)
-            .into_par_iter()
             .map(|idx| {
                 let t = idx as f32 / denom;
                 let angle = std::f32::consts::TAU * freq * t;
@@ -402,12 +400,12 @@ impl ParametricPreviewConfig {
             .collect()
     }
 
-    /// Evaluates a parallel harmonic sweep across `multipliers` using `spodeian_parallel`.
+    /// Evaluates a harmonic sweep across `multipliers`.
     pub fn batch_harmonic_sweep(&self, multipliers: &[f32], count: usize) -> Vec<Vec<(f32, f32)>> {
-        (0..multipliers.len())
-            .into_par_iter()
-            .map(|idx| {
-                let scale = multipliers[idx];
+        multipliers
+            .iter()
+            .copied()
+            .map(|scale| {
                 let scaled = Self {
                     frequency_hz: if scale.is_finite() {
                         (self.frequency_hz * scale).clamp(0.25, 20.0)

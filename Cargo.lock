@@ -4244,7 +4244,6 @@ dependencies = [
  "serde_json",
  "spodeian-export",
  "spodeian-leptos-ui",
- "spodeian-parallel",
  "spodeian-persist",
  "spodeian-tokens",
  "thiserror 2.0.21",
@@ -4403,14 +4402,6 @@ dependencies = [
  "spodeian-web-utils",
  "wasm-bindgen",
  "web-sys",
-]
-
-[[package]]
-name = "spodeian-parallel"
-version = "1.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.1.0#025a3fc874e84d8f564b34d7a1c1bd5c3287401f"
-dependencies = [
- "rayon",
 ]
 
 [[package]]

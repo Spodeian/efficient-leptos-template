@@ -58,7 +58,7 @@ pub fn AboutPage(
                             "crates/shared"
                         </code>
                         <span style="color: var(--text-primary);">
-                            "Domain entities, AppState, spodeian-parallel Rayon/WASM sweeps, WGSL compute shader, and JSON/CSV/BSON/SVG/HTML export engines."
+                            "Domain entities, AppState, WGSL compute shader, and JSON/CSV/BSON/SVG/HTML export engines."
                         </span>
                     </div>
                     <div style="display: flex; gap: 16px; align-items: baseline; padding: 8px 12px; background: var(--bg-surface-elevated); border-radius: 8px;">
@@ -91,7 +91,7 @@ pub fn AboutPage(
                             "crates/desktop"
                         </code>
                         <span style="color: var(--text-primary);">
-                            "Native Tauri v2 desktop/mobile runner registering native Rayon IPC commands (desktop_runtime_summary, compute_harmonic_sweep_native) with mimalloc."
+                            "Native Tauri v2 desktop/mobile runner registering IPC commands (desktop_runtime_summary, compute_harmonic_sweep_native) with mimalloc."
                         </span>
                     </div>
                 // {%- endif %}
