@@ -315,6 +315,13 @@ pub fn ItemList(
                         <select
                             class="select-input select-filter"
                             aria-label="Filter by priority"
+                            prop:value=move || match filter_priority.get() {
+                                None => "All",
+                                Some(Priority::Low) => "Low",
+                                Some(Priority::Medium) => "Medium",
+                                Some(Priority::High) => "High",
+                                Some(Priority::Critical) => "Critical",
+                            }
                             on:change=move |ev| {
                                 let val = event_target_value(&ev);
                                 let p = match val.as_str() {
@@ -328,11 +335,33 @@ pub fn ItemList(
                                 state.update(|s| s.config.filter_priority = p);
                             }
                         >
-                            <option value="All">"All Priorities"</option>
-                            <option value="Critical">"Critical"</option>
-                            <option value="High">"High"</option>
-                            <option value="Medium">"Medium"</option>
-                            <option value="Low">"Low"</option>
+                            <option value="All" selected=move || filter_priority.get().is_none()>
+                                "All Priorities"
+                            </option>
+                            <option
+                                value="Critical"
+                                selected=move || filter_priority.get() == Some(Priority::Critical)
+                            >
+                                "Critical"
+                            </option>
+                            <option
+                                value="High"
+                                selected=move || filter_priority.get() == Some(Priority::High)
+                            >
+                                "High"
+                            </option>
+                            <option
+                                value="Medium"
+                                selected=move || filter_priority.get() == Some(Priority::Medium)
+                            >
+                                "Medium"
+                            </option>
+                            <option
+                                value="Low"
+                                selected=move || filter_priority.get() == Some(Priority::Low)
+                            >
+                                "Low"
+                            </option>
                         </select>
 
                         <label class="toggle-label">
