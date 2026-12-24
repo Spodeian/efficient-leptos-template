@@ -18,7 +18,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 sets=(
   "none false false false false true false none true"
   "hydrate true true true true true false embedded false"
-  "islands false false true false false true app false"
+  "islands true false true false false true app false"
   "csr false true false true false false app true"
   "hydrate true true false false false false both true"
   "none false false true true true false both false"
@@ -105,9 +105,13 @@ mode_check() { # client
   fi
 }
 
-# No WebAssembly bundle has outgrown tools/template-budgets.txt.
+# Each expected WebAssembly bundle was built, and none has outgrown tools/template-budgets.txt.
 size_check() { # client
-  local f key size base over=false
+  local f key size base over=false found=" " want=()
+  [ "$1" = none ] || want+=("$1")
+  [ ! -d crates/api ] || { [ -d migrations ] && want+=(worker-accounts) || want+=(worker-api); }
+  [ ! -d crates/egui-app ] || want+=(egui-app)
+  [ ! -d crates/egui-example ] || want+=(egui-example)
   while IFS= read -r f; do
     case $f in
       dist/worker/*) key=worker-api; [ ! -d migrations ] || key=worker-accounts ;;
@@ -115,6 +119,7 @@ size_check() { # client
       */egui-app-*) key=egui-app ;;
       *) key=$1 ;;
     esac
+    found+="$key "
     size=$(gzip -9 -c "$f" | wc -c)
     base=$(awk -v k="$key" '$1 == k { print $2 }' "$root/tools/template-budgets.txt")
     echo "SIZE $key $size (budget from ${base:-nothing}) $f"
@@ -123,6 +128,12 @@ size_check() { # client
       over=true
     fi
   done < <(find dist -name '*.wasm' | LC_ALL=C sort)
+  for key in ${want[@]+"${want[@]}"}; do
+    if [[ $found != *" $key "* ]]; then
+      echo "template-check: no $key bundle was built" >&2
+      over=true
+    fi
+  done
   ! $over
 }
 
