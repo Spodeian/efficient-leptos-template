@@ -4361,7 +4361,7 @@ checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
 [[package]]
 name = "spodeian-cache"
 version = "2.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "base64 0.22.1",
  "js-sys",
@@ -4378,7 +4378,7 @@ dependencies = [
 [[package]]
 name = "spodeian-export"
 version = "3.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "base64 0.22.1",
  "bson",
@@ -4393,7 +4393,7 @@ dependencies = [
 [[package]]
 name = "spodeian-leptos-ui"
 version = "0.4.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4406,15 +4406,15 @@ dependencies = [
 [[package]]
 name = "spodeian-parallel"
 version = "1.2.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "spodeian-persist"
-version = "0.3.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+version = "0.3.1"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "crc32fast",
  "js-sys",
@@ -4434,7 +4434,7 @@ dependencies = [
 [[package]]
 name = "spodeian-telemetry"
 version = "2.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -4450,7 +4450,7 @@ dependencies = [
 [[package]]
 name = "spodeian-tokens"
 version = "2.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "libm",
  "serde",
@@ -4458,8 +4458,8 @@ dependencies = [
 
 [[package]]
 name = "spodeian-web-utils"
-version = "2.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
+version = "2.0.1"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.1#1b59bebcff9f4bf6f73ae0fca2c011a472f362a2"
 dependencies = [
  "base64 0.22.1",
  "js-sys",
