@@ -13,16 +13,19 @@ no_big_files() {
   return $big
 }
 step "no tracked file over 2 MB" no_big_files
-step "clippy ssr" cargo clippy -p shared -p app -p xtask --all-targets --features app/ssr -- -D warnings
-step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,web/hydrate -- -D warnings
-if [ -f crates/api/Cargo.toml ]; then
+# `xtask check` lints each mode from the project's settings, which the template has yet to fill in.
+if [ -f cargo-generate.toml ]; then
+  step "clippy ssr" cargo clippy -p shared -p app -p xtask --all-targets --features app/ssr -- -D warnings
+  step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,web/hydrate -- -D warnings
   step "clippy api" cargo clippy -p api --all-targets -- -D warnings
   step "clippy api wasm32" cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
+else
+  step "content checks and clippy" cargo xtask check
 fi
 slow step "docs" cargo doc --no-deps -p shared -p app --features app/ssr
 test_pkgs=()
 for p in api app shared web xtask; do
-  if in_scope "$p" && { [ "$p" != api ] || [ -f crates/api/Cargo.toml ]; }; then test_pkgs+=(-p "$p"); fi
+  if [ -d "crates/$p" ] && in_scope "$p"; then test_pkgs+=(-p "$p"); fi
 done
 if [ ${#test_pkgs[@]} -gt 0 ]; then
   _all_pkgs=("${PKGS[@]}")
@@ -33,12 +36,6 @@ if [ ${#test_pkgs[@]} -gt 0 ]; then
   PKGS=("${_all_pkgs[@]}")
 else
   skip "tests" "no crate in scope"
-fi
-if [ -n "${CHROMEDRIVER:-}" ]; then
-  slow step "wasm browser tests" env CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
-    WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p web --features hydrate --tests --target wasm32-unknown-unknown
-else
-  slow gap "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
 fi
 # The template generates and checks a project per option set; a project checks itself.
 site() {

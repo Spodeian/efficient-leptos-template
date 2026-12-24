@@ -9,8 +9,3 @@ critical = ["crates/api/"] # enquiries
 standard = []
 surface = ["crates/app/", "crates/web/", "crates/xtask/"]
 experiment = []
-
-[[gap]]
-check = "wasm browser tests"
-reason = "covered by the end-to-end tests in e2e/"
-review = "2027-01-15"
