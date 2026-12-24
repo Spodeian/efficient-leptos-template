@@ -3,6 +3,6 @@
 use leptos::prelude::*;
 
 /// The surface a page embeds, if any.
-pub(crate) fn body(_id: &str) -> Option<AnyView> {
+pub(crate) const fn body(_id: &str) -> Option<AnyView> {
     None
 }

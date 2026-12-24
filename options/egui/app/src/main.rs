@@ -55,6 +55,8 @@ mod app {
     }
 }
 
+// Off wasm the body is empty, which is all the lint sees.
+#[allow(clippy::missing_const_for_fn)]
 fn main() {
     #[cfg(target_arch = "wasm32")]
     app::start();

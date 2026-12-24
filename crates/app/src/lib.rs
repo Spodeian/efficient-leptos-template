@@ -1,5 +1,7 @@
 //! The pages.
 #![warn(missing_docs)]
+// As in `spodeian-leptos-ui`: `view!` always uses what a component returns.
+#![allow(clippy::must_use_candidate)]
 
 mod accounts;
 mod surfaces;
