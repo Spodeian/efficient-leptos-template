@@ -9,7 +9,9 @@ A Leptos site on the Spodeian site kit, served at `{{domain}}`.
 {% if client != "none" %}| `web` | {% if client == "islands" %}Hydrates the islands in the browser{% elsif client == "hydrate" %}Hydrates the pages in the browser{% else %}Runs the app in the browser{% endif %} |
 {% endif %}{% if include_api %}| `api` | The Worker |
 {% endif %}| `xtask` | Guard rules, build, check and deploy |
-{% if include_desktop or include_mobile %}| `native` | The desktop and mobile app: the built site in a Tauri window |
+{% if egui_surfaces == "app" or egui_surfaces == "both" %}| `egui-app` | The egui app at `/app/` |
+{% endif %}{% if egui_surfaces == "embedded" or egui_surfaces == "both" %}| `egui-example` | The egui surface embedded in the home page |
+{% endif %}{% if include_desktop or include_mobile %}| `native` | The desktop and mobile app: the built site in a Tauri window |
 {% endif %}
 ```bash
 cargo xtask check
@@ -20,7 +22,18 @@ cargo xtask serve
 `e2e/` browses the preview build; `bash tools/local-ci.sh` runs every check.
 
 Replace every `<Draft>` with real copy before a production build.
-{% if include_desktop or include_mobile %}
+{% if include_accounts %}
+## Accounts
+
+`migrations/` holds the D1 tables. Before the first deploy:
+
+1. `wrangler d1 create` and `wrangler r2 bucket create` for each environment, then put the ids in `wrangler.toml`.
+2. Make a Turnstile widget, put its site key in `crates/app/src/accounts.rs` and its secret in the Worker (`wrangler secret put TURNSTILE_SECRET`).
+3. Set each environment's `ORIGIN` to the address it is served at: passkeys only work there.
+4. Emailed links need a `send_email` binding named `EMAIL` in production.
+
+Public profiles are published at `/u/<name>` by `POST /api/v1/me/profile`; the kit has no form for it yet. The moderation routes under `/api/v1/admin/` take the `OUTBOX_TOKEN` secret as a bearer token.
+{% endif %}{% if include_desktop or include_mobile %}
 ## The app
 
 `scripts/build-{% if include_desktop %}desktop{% else %}android{% endif %}.sh` (or `.ps1`) builds it, after a production build of the

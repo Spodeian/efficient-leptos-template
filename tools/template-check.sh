@@ -5,13 +5,17 @@
 # Needs cargo-generate, cargo-leptos, trunk, wasm-bindgen, worker-build, wrangler, cargo-deny and
 # npm, and on Linux the WebKitGTK development packages for the sets with an app.
 set -euo pipefail
+shopt -s extglob
 root=$(cd "$(dirname "$0")/.." && pwd)
-# client include_api ecosystem include_pwa include_desktop include_mobile: every client with and
-# without the Worker, and include_pwa, include_desktop and include_mobile in pairs with it.
-sets=("islands true false true false false" "islands false true false true true"
-  "hydrate true true true true false" "hydrate false false false false true"
-  "none true false false true true" "none false false true false false"
-  "csr true true false false true" "csr false false true true false")
+# client include_api ecosystem include_pwa include_desktop include_mobile include_accounts
+# egui_surfaces: every client with and without the Worker, include_pwa, include_desktop and
+# include_mobile in pairs with it, accounts with every site client, and every surface choice.
+sets=("islands true false true false false false none" "islands false true false true true false none"
+  "hydrate true true true true false false none" "hydrate false false false false true false none"
+  "none true false false true true false none" "none false false true false false false none"
+  "csr true true false false true false none" "csr false false true true false false none"
+  "islands false false true false false true both" "hydrate true false false false false true embedded"
+  "none true false true false false true app" "csr true false false false false false app")
 [ $# -eq 0 ] || sets=("$@")
 
 work=$(mktemp -d)
@@ -22,23 +26,31 @@ mkdir "$work/template"
 # One build folder for all the projects, so dependencies compile once.
 export CARGO_TARGET_DIR=${TEMPLATE_CHECK_TARGET:-$root/target/template-check}
 
-check() { # the six fields above
-  local name=check-$1-$2-$3-$4-$5-$6 domain=my-site.example.com
+check() { # the eight fields above
+  local name domain=my-site.example.com
+  # Short: Cloudflare names, such as `<name>-published-preview`, stop at 63 characters.
+  name=check-$(printf %s "$*" | cksum | cut -d' ' -f1)
   [ "$3" = false ] || domain=check.spodeian.trade
   # cargo-generate deletes hook files relative to the current folder, so run it from outside.
   (cd "$work" && cargo generate --path "$work/template" --name "$name" --silent --vcs none \
     -d brand_name="Check Studio" -d domain="$domain" -d forbidden_term="lorem ipsum" \
     -d client="$1" -d include_api="$2" -d ecosystem="$3" \
-    -d include_pwa="$4" -d include_desktop="$5" -d include_mobile="$6")
+    -d include_pwa="$4" -d include_desktop="$5" -d include_mobile="$6" \
+    -d include_accounts="$7" -d egui_surfaces="$8")
   cd "$work/$name"
-  if grep -rnIE '\{\{|\{%' Cargo.toml wrangler.toml rust-toolchain.toml crates public; then
+  # (The Worker fills the fields of `profile.html` itself.)
+  if grep -rnIE --exclude=profile.html '\{\{|\{%' Cargo.toml wrangler.toml rust-toolchain.toml crates public; then
     echo "template-check: unrendered template syntax" >&2
     return 1
   fi
-  if [ -e options ] || [ -e generated.rhai ] || { [ "$2" = false ] && [ -e crates/api ]; } ||
+  if [ -e options ] || [ -e generated.rhai ] || { [ "$2 $7" = "false false" ] && [ -e crates/api ]; } ||
     { [ "$1" = none ] && [ -e crates/web ]; } ||
     { [ "$4" = false ] && { [ -e public/pwa.js ] || [ -e public/manifest.json ]; }; } ||
-    { [ "$5 $6" = "false false" ] && { [ -e crates/native ] || [ -e scripts ]; }; }; then
+    { [ "$5 $6" = "false false" ] && { [ -e crates/native ] || [ -e scripts ]; }; } ||
+    { [ "$7" = false ] && { [ -e migrations ] || [ -e crates/api/profile.html ]; }; } ||
+    { [ "$7" = true ] && { [ ! -e crates/api ] || [ ! -e migrations ]; }; } ||
+    { [[ $8 != @(app|both) ]] && [ -e crates/egui-app ]; } ||
+    { [[ $8 != @(embedded|both) ]] && [ -e crates/egui-example ]; }; then
     echo "template-check: files left behind" >&2
     return 1
   fi

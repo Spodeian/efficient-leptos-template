@@ -41,8 +41,9 @@ async fn fetch(request: HttpRequest, env: Env, _ctx: Context) -> worker::Result<
         mailer,
         turnstile,
         outbox,
-        Some(CloudflareRateLimit(env)),
+        Some(CloudflareRateLimit(env.clone())),
         admin_token,
     );
+    let router = crate::accounts::mount(router, &env, mode)?;
     serve(&router, request).await
 }

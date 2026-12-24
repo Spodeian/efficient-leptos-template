@@ -23,6 +23,13 @@ allow = [
     # This workspace's own crates and other spodeian-core git dependencies.
     "PolyForm-Noncommercial-1.0.0",
 ]
+# {% if egui_surfaces != "none" %}
+exceptions = [
+    # The fonts egui and the kit's egui crate embed.
+    { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
+    { crate = "spodeian-ui", allow = ["OFL-1.1"] },
+]
+# {% endif %}
 
 [advisories]
 version = 2

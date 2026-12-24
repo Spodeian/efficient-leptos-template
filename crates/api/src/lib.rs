@@ -9,6 +9,7 @@ use spodeian_site::server::{
     outbox,
 };
 
+mod accounts;
 #[cfg(target_arch = "wasm32")]
 mod worker;
 

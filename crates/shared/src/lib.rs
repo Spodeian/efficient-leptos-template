@@ -6,15 +6,17 @@ use spodeian_site::manifest::{
 };
 use spodeian_tokens::ThemeMode;
 
+mod accounts;
 mod api;
 mod ecosystem;
+mod surfaces;
 pub use api::*;
 
 /// Where visitors write, and where enquiries go unless `ENQUIRY_TO` says otherwise.
 pub const CONTACT_EMAIL: &str = "hello@{{domain}}";
 
 /// The site's pages, in the order they are built.
-pub const PAGES: &[PageDef] = &[
+pub const PAGES: &[PageDef] = accounts::pages!(
     page(
         "home",
         "/",
@@ -58,7 +60,7 @@ pub const PAGES: &[PageDef] = &[
         "There is no page at this address. Return home or get in touch.",
     )
     .render(RENDER),
-];
+);
 
 /// An app draws its own pages; a site's are pre-rendered.
 const RENDER: Render = if matches!("{{client}}".as_bytes(), b"csr") {
@@ -79,7 +81,7 @@ pub const SITE: SiteManifest = SiteManifest {
     base_url: "https://{{domain}}",
     pages: PAGES,
     api: API_ROUTES,
-    footer: &[LinkGroup {
+    footer: surfaces::footer!(LinkGroup {
         title: "{{brand_name}}",
         links: &[
             Link {
@@ -95,7 +97,9 @@ pub const SITE: SiteManifest = SiteManifest {
                 href: "/privacy",
             },
         ],
-    }],
+    }),
+    accounts: accounts::ACCOUNTS,
+    egui: surfaces::SURFACES,
     kind: SiteKind::Brochure,
     ecosystem: ecosystem::ECOSYSTEM,
     default_theme: ThemeMode::Light,

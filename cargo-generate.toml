@@ -17,7 +17,8 @@ ignore = [
     "tools/template-check.sh",
 ]
 # Copied verbatim: GitHub `${{ }}` expressions and binaries break Liquid.
-exclude = [".github/**", "tools/**", "**/*.png", "**/*.ico", "**/*.icns", "**/*.woff2"]
+# `profile.html` holds the kit's own `{{...}}` fields, which the Worker fills.
+exclude = [".github/**", "tools/**", "**/profile.html", "**/*.png", "**/*.ico", "**/*.icns", "**/*.woff2"]
 
 [placeholders.brand_name]
 type = "string"
@@ -47,6 +48,17 @@ type = "bool"
 prompt = "Include the API Worker?"
 default = true
 
+[placeholders.include_accounts]
+type = "bool"
+prompt = "Include visitor accounts (passkeys and public profiles)? Needs the API Worker and a site"
+default = false
+
+[placeholders.egui_surfaces]
+type = "string"
+prompt = "egui surfaces: an app at /app/, one embedded in a page, or both"
+choices = ["none", "app", "embedded", "both"]
+default = "none"
+
 [placeholders.include_pwa]
 type = "bool"
 prompt = "Keep working offline once visited (service worker and install)?"
@@ -68,4 +80,5 @@ prompt = "Is this a *.spodeian.trade project?"
 default = false
 
 [hooks]
+pre = ["options.rhai"]
 post = ["generated.rhai"]

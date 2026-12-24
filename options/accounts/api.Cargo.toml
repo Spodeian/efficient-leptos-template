@@ -1,0 +1,27 @@
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The Worker: trusted routes declared in SITE.api"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+shared = { workspace = true }
+spodeian-site = { workspace = true, features = ["accounts"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = { workspace = true }
+
+[dev-dependencies]
+futures = { workspace = true, features = ["executor"] }
+http = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

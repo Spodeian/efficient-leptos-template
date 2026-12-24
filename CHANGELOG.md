@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Generated projects get their own `CHANGELOG.md`, `ARCHITECTURE.md` and `repository`.
+- `include_accounts` prompt: passkey and emailed-link sign-in, an account menu, public profile pages and their moderation routes (D1 and R2). Needs a site, and turns the API on.
+- `egui_surfaces` prompt: an egui app at `/app/`, an example surface embedded in the home page, or both.
 - `include_pwa`, `include_desktop` and `include_mobile` prompts. The desktop and mobile app is `crates/native`, a Tauri window over the built site.
 - `client` prompt: `islands`, `hydrate`, `none` (a site) or `csr` (a browser-only app), and `include_api` and `ecosystem` prompts.
 - End-to-end tests in every generated project (`e2e/`), and `tools/template-check.sh`, which checks, builds and browses a project for each set of options.
