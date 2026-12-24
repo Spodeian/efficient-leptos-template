@@ -2,7 +2,7 @@
 template = "https://github.com/Spodeian/efficient-leptos-template"
 commit = ""
 name = "{{project-name}}"
-authors = "{{authors}}"
+authors = '''{{authors}}'''
 
 [values]
 brand_name = "{{brand_name}}"

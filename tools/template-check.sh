@@ -192,7 +192,8 @@ replay_check() {
   as_check() { git -c user.name=check -c user.email=check@example.com "$@"; }
   commit() { git add -A && as_check commit -qm "$1"; }
   (cd "$template" && git init -q && commit template)
-  (cd "$work" && cargo generate --path "$template" --name "$name" --silent --vcs none \
+  # A quote in the author's name must survive into the record and back.
+  (cd "$work" && CARGO_NAME='Check "Q" O'\''Brien' cargo generate --path "$template" --name "$name" --silent --vcs none \
     -d brand_name="Check Studio" -d domain=my-site.example.com -d forbidden_term="lorem ipsum" \
     -d client=islands -d include_api=true -d ecosystem=false -d include_pwa=true \
     -d include_desktop=false -d include_mobile=false -d include_accounts=false \
@@ -200,12 +201,15 @@ replay_check() {
   cd "$work/$name"
   git init -q && commit generated
   echo '/* ours */' >>public/site.css
+  # The first update must read where to update from here, and keep it.
+  sed -i.bak "s|^template = .*|template = \"$template\"|" .template.toml && rm .template.toml.bak
   commit ours
   echo 'dummy template change' >"$template/public/dummy.txt"
   sed -i.bak '1i /* theirs */' "$template/public/site.css" && rm "$template/public/site.css.bak"
   (cd "$template" && commit dummy)
   # No commit is recorded yet, so this also checks that the first update finds it.
-  bash tools/template-update.sh --template "$template"
+  bash tools/template-update.sh
+  grep -qF "template = \"$template\"" .template.toml
   grep -q 'theirs' public/site.css && grep -q 'ours' public/site.css && [ -f public/dummy.txt ]
   grep -qF "commit = \"$(git -C "$template" rev-parse HEAD)\"" .template.toml
   commit updated
