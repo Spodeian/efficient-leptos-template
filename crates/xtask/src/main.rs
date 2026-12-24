@@ -1,4 +1,5 @@
 //! Build, check and deploy the site with `spodeian-site`'s pipeline.
+#![allow(clippy::print_stdout, clippy::print_stderr)] // A command line tool.
 
 use std::path::Path;
 use std::process::ExitCode;
