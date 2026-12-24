@@ -2,6 +2,9 @@
 
 A `cargo generate` template for Leptos websites and apps on the Spodeian site kit.
 
+Create a project with the command below, not GitHub's "Use this template" button. The button copies
+the files as they are, with placeholders such as `{{project-name}}` unfilled and no options applied.
+
 ```bash
 cargo generate --git https://github.com/Spodeian/efficient-leptos-template --name my-site
 ```
