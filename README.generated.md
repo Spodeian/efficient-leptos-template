@@ -29,6 +29,9 @@ The build needs{% if client == "csr" or egui_surfaces == "app" or egui_surfaces 
 `e2e/` browses the preview build; `bash tools/local-ci.sh` runs every check.
 
 Replace every `<Draft>` with real copy before a production build.
+
+`bash tools/template-update.sh` brings in what has changed in the template since (needs
+`cargo-generate`); review what it stages, then commit. Keep `.template.toml` committed.
 {% if include_accounts %}
 ## Accounts
 
