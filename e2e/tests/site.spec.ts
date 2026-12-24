@@ -3,10 +3,11 @@ import { existsSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-// The pages the build listed for search engines.
-const paths = [...readFileSync("../dist/public/sitemap.xml", "utf8").matchAll(/<loc>(.*?)<\/loc>/g)].map(
-  ([, url]) => new URL(url).pathname,
-);
+// The pages the build listed for search engines; a browser-drawn app built by Trunk lists none.
+const sitemap = "../dist/public/sitemap.xml";
+const paths = existsSync(sitemap)
+  ? [...readFileSync(sitemap, "utf8").matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname)
+  : ["/", "/about", "/contact", "/privacy"];
 const hasWorker = /^main\s*=/m.test(readFileSync("../wrangler.toml", "utf8"));
 const isApp = existsSync("../Trunk.toml");
 const hasAccounts = existsSync("../migrations");

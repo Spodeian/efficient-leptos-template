@@ -84,5 +84,24 @@ if desktop || mobile {
         }
     }
 }
+if !variable::get("include_xtask") {
+    // Replaces the kit's build pipeline with a script over the standard tools.
+    file::delete("crates/xtask");
+    // `rename` makes no parent folders, so whole folders move; the app may have `scripts` already.
+    if desktop || mobile {
+        file::rename("options/no-xtask/scripts/build.sh", "scripts/build.sh");
+        file::rename("options/no-xtask/scripts/forbidden.txt", "scripts/forbidden.txt");
+    } else {
+        file::rename("options/no-xtask/scripts", "scripts");
+    }
+    file::delete("public/_headers");
+    file::rename("options/no-xtask/_headers", "public/_headers");
+    if variable::get("include_pwa") {
+        file::rename("options/no-xtask/sw.js", "public/sw.js");
+    }
+    if client != "csr" {
+        file::rename("options/no-xtask/bin", "crates/app/src/bin");
+    }
+}
 file::delete("options");
 file::delete("generated.rhai");

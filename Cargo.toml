@@ -48,6 +48,7 @@ spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = 
 webauthn-rs-core = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
 # {% endif %}
 
+# {% if include_xtask %}
 [workspace.metadata.spodeian]
 client = "{{client}}"
 # {% if include_api %}
@@ -68,10 +69,11 @@ lib-default-features = false
 site-root = "target/site"
 site-pkg-dir = "pkg"
 # {% endif %}
+# {% endif %}
 
 [workspace.lints.rust]
 unsafe_code = "deny"
-# Set by `xtask` for `SITE_ENV=production`, where `<Draft>` does not compile.
+# Set by production builds, where `<Draft>` does not compile.
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(spodeian_production)"] }
 
 [workspace.lints.clippy]

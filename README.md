@@ -19,14 +19,25 @@ It asks for:
 | `include_pwa` | A service worker, so the site works offline once visited and can be installed (default yes) |
 | `include_desktop` | A Windows, macOS and Linux app: the built site in a Tauri window (default no) |
 | `include_mobile` | The same for Android and iOS (default no) |
+| `include_xtask` | Build with the kit's `xtask` (default no, see below) |
 | `ecosystem` | Yes for a `*.spodeian.trade` project: shared preferences cookie and hub link |
 
 Then build and browse it:
 
 ```bash
-cargo xtask build --env preview
-cargo xtask serve
+bash scripts/build.sh                # with include_xtask: cargo xtask build --env preview
+wrangler dev --env preview           # with include_xtask: cargo xtask serve
 ```
+
+By default a project builds with the standard tools: Trunk for what runs wholly in the browser,
+`wasm-bindgen` and a small renderer for pre-rendered sites, and Wrangler to deploy.
+`include_xtask` adds the kit's pipeline, which is needed for:
+
+- a Content-Security-Policy that hashes inline scripts (without it, `'unsafe-inline'` is allowed);
+- an offline cache of the whole site (without it, only visited pages are kept);
+- content checks, broken-link and artifact scans, and the Worker size budget;
+- `deploy` with migrations, smoke check and `rollback`, and `ci`, `seed`, `page`, `css` and
+  `doctor` (so `public/kit.css` cannot be regenerated after a brand colour changes).
 
 Replace every `<Draft>` in `crates/app` before a production build. Each generated project has its own
 `LICENSE`. The template itself is under `LICENSE.md`. See [ARCHITECTURE.md](ARCHITECTURE.md) and

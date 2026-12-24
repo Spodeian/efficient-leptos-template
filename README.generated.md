@@ -8,16 +8,23 @@ A Leptos site on the Spodeian site kit, served at `{{domain}}`.
 | `app` | The pages |
 {% if client != "none" %}| `web` | {% if client == "islands" %}Hydrates the islands in the browser{% elsif client == "hydrate" %}Hydrates the pages in the browser{% else %}Runs the app in the browser{% endif %} |
 {% endif %}{% if include_api %}| `api` | The Worker |
-{% endif %}| `xtask` | Guard rules, build, check and deploy |
-{% if egui_surfaces == "app" or egui_surfaces == "both" %}| `egui-app` | The egui app at `/app/` |
+{% endif %}{% if include_xtask %}| `xtask` | Guard rules, build, check and deploy |
+{% endif %}{% if egui_surfaces == "app" or egui_surfaces == "both" %}| `egui-app` | The egui app at `/app/` |
 {% endif %}{% if egui_surfaces == "embedded" or egui_surfaces == "both" %}| `egui-example` | The egui surface embedded in the home page |
 {% endif %}{% if include_desktop or include_mobile %}| `native` | The desktop and mobile app: the built site in a Tauri window |
 {% endif %}
-```bash
+{% if include_xtask %}```bash
 cargo xtask check
 cargo xtask build --env preview
 cargo xtask serve
+```{% else %}```bash
+bash scripts/build.sh                 # preview build into dist/
+wrangler dev --env preview            # serve it
+bash scripts/build.sh production && wrangler deploy
 ```
+
+The build needs{% if client == "csr" or egui_surfaces == "app" or egui_surfaces == "both" %} Trunk,{% endif %}{% if client == "islands" or client == "hydrate" or egui_surfaces == "embedded" or egui_surfaces == "both" %} `wasm-bindgen` (the version in `Cargo.lock`),{% endif %}{% if include_api %} `worker-build`,{% endif %} Wrangler and, for smaller `wasm`, binaryen's `wasm-opt`.
+`scripts/forbidden.txt` lists terms that fail the build.{% endif %}
 
 `e2e/` browses the preview build; `bash tools/local-ci.sh` runs every check.
 

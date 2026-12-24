@@ -1,3 +1,6 @@
 # The shell lives with the browser crate.
 [build]
 target = "crates/web/index.html"
+# {% unless include_xtask %}
+dist = "dist/public"
+# {% endunless %}

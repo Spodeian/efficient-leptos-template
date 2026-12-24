@@ -78,7 +78,12 @@ jobs:
       - uses: ./.github/actions/web-tools
 
       - name: Build the site
-        run: cargo xtask build --env production
+        run: |
+          if [ -f scripts/build.sh ]; then
+            bash scripts/build.sh production
+          else
+            cargo xtask build --env production
+          fi
 
       - name: Package the site
         run: |

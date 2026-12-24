@@ -1,6 +1,6 @@
 name: Deploy to Cloudflare Workers
 
-# Production, from main. Previews are deployed by hand: `cargo xtask deploy --env preview`.
+# Production, from main. Previews are deployed by hand (see README).
 on:
   push:
     branches: [main]
@@ -46,4 +46,9 @@ jobs:
         if: steps.ready.outputs.deploy
       - name: Build and deploy
         if: steps.ready.outputs.deploy
-        run: cargo xtask deploy --env production
+        run: |
+          if [ -f scripts/build.sh ]; then
+            bash scripts/build.sh production && wrangler deploy
+          else
+            cargo xtask deploy --env production
+          fi

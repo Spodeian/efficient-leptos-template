@@ -74,6 +74,11 @@ type = "bool"
 prompt = "Also build an Android and iOS app?"
 default = false
 
+[placeholders.include_xtask]
+type = "bool"
+prompt = "Build with the kit's xtask (checks, hashed CSP, offline precache, guarded deploys)? If not: Trunk, wasm-bindgen and wrangler"
+default = false
+
 [placeholders.ecosystem]
 type = "bool"
 prompt = "Is this a *.spodeian.trade project?"
