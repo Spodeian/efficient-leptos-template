@@ -22,6 +22,8 @@ exclude = [".github/**", "tools/**", "**/*.png", "**/*.ico", "**/*.icns", "**/*.
 [placeholders.brand_name]
 type = "string"
 prompt = "Business name, as visitors see it"
+# Pasted into Rust, JSON, TOML and HTML as it is.
+regex = '^[^"\\<]+$'
 
 [placeholders.domain]
 type = "string"
@@ -32,6 +34,7 @@ regex = "^[a-z0-9.-]+\\.[a-z]{2,}$"
 type = "string"
 prompt = "A term that must never appear on the site"
 default = "lorem ipsum"
+regex = '^[^"\\<]+$'
 
 [placeholders.client]
 type = "string"

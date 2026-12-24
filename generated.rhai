@@ -4,6 +4,8 @@
 // The generated project gets its own licence, README and check settings, not the template's.
 file::rename("LICENSE.generated", "LICENSE");
 file::rename("README.generated.md", "README.md");
+file::rename("CHANGELOG.generated.md", "CHANGELOG.md");
+file::rename("ARCHITECTURE.generated.md", "ARCHITECTURE.md");
 file::rename("tools/repo.generated.toml", "tools/repo.toml");
 
 let client = variable::get("client");

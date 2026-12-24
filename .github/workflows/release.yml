@@ -27,6 +27,7 @@ jobs:
       version: ${{ steps.parts.outputs.version }}
       desktop: ${{ steps.parts.outputs.desktop }}
       mobile: ${{ steps.parts.outputs.mobile }}
+      web: ${{ steps.parts.outputs.web }}
     steps:
       - uses: actions/checkout@v7
 
@@ -37,6 +38,8 @@ jobs:
         run: |
           version=$(grep -m 1 -E '^version = "' Cargo.toml | cut -d '"' -f 2)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The template itself has nothing to release: its drafts are not filled in.
+          echo "web=$([ -f cargo-generate.toml ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
           echo "desktop=$([ -e scripts/build-desktop.sh ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "mobile=$([ -e scripts/build-android.sh ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "Version $version"
@@ -52,6 +55,7 @@ jobs:
   web:
     name: Web
     needs: plan
+    if: needs.plan.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -301,7 +305,7 @@ jobs:
     name: Publish draft release
     needs: [ plan, web, desktop, android, ios ]
     # Skipped jobs (release types this project leaves out) do not block publishing.
-    if: always() && startsWith(github.ref, 'refs/tags/') && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    if: always() && startsWith(github.ref, 'refs/tags/') && needs.plan.outputs.web == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7

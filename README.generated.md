@@ -6,9 +6,9 @@ A Leptos site on the Spodeian site kit, served at `{{domain}}`.
 |---|---|
 | `shared` | `SITE`: pages, navigation and API routes |
 | `app` | The pages |
-| `web` | Hydrates the islands in the browser |
-| `api` | The Worker |
-| `xtask` | Guard rules, build, check and deploy |
+{% if client != "none" %}| `web` | {% if client == "islands" %}Hydrates the islands in the browser{% elsif client == "hydrate" %}Hydrates the pages in the browser{% else %}Runs the app in the browser{% endif %} |
+{% endif %}{% if include_api %}| `api` | The Worker |
+{% endif %}| `xtask` | Guard rules, build, check and deploy |
 {% if include_desktop or include_mobile %}| `native` | The desktop and mobile app: the built site in a Tauri window |
 {% endif %}
 ```bash

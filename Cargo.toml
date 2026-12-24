@@ -10,7 +10,7 @@ edition = "2024"
 license = "Proprietary"
 readme = "README.md"
 description = "A Leptos project on the Spodeian site kit"
-repository = "https://github.com/Spodeian/efficient-leptos-template"
+repository = "https://github.com/Spodeian/{{project-name}}"
 
 [workspace.dependencies]
 spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.0" }
@@ -23,6 +23,7 @@ worker = { version = "0.9", features = ["http"] }
 # {% if include_desktop or include_mobile %}
 tauri = "2"
 tauri-build = "2"
+tauri-plugin-opener = "2"
 tracing = "0.1"
 spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
 # {% endif %}

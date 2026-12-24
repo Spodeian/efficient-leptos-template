@@ -42,12 +42,16 @@ site() {
   cargo xtask build --env preview --skip-check &&
     (cd e2e && npm ci --prefer-offline --no-audit --no-fund && npx playwright install chromium && npx playwright test)
 }
-needs="cargo-leptos trunk wasm-bindgen worker-build wrangler npx"
+# A project needs only the tools of what it was generated with; the template needs them all.
+needs="wrangler npx"
 if [ -f cargo-generate.toml ]; then
   run=(bash tools/template-check.sh)
-  needs+=" cargo-generate"
+  needs+=" cargo-generate cargo-leptos trunk wasm-bindgen worker-build"
 else
   run=(site)
+  [ ! -f crates/web/src/lib.rs ] || needs+=" cargo-leptos wasm-bindgen"
+  [ ! -f Trunk.toml ] || needs+=" trunk"
+  [ ! -d crates/api ] || needs+=" worker-build"
 fi
 have=1
 for tool in $needs; do command -v "$tool" >/dev/null || have=0; done

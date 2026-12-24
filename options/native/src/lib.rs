@@ -8,7 +8,9 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     spodeian_telemetry::init_default();
-    if let Err(e) = tauri::Builder::default().run(tauri::generate_context!()) {
+    // `mailto:`, `tel:` and new-tab links open in the system's programs.
+    let app = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    if let Err(e) = app.run(tauri::generate_context!()) {
         tracing::error!("the app stopped: {e}");
     }
 }
