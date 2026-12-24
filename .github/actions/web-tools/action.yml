@@ -6,8 +6,12 @@ runs:
     - id: wasm-bindgen
       shell: bash
       run: echo "version=$(cargo pkgid wasm-bindgen | sed 's/.*[@#]//')" >> "$GITHUB_OUTPUT"
+    # The other pins, one `name version` a line.
+    - id: pins
+      shell: bash
+      run: tr -d '\r' <tools/tool-versions | tr ' ' '=' >>"$GITHUB_OUTPUT"
     - uses: taiki-e/install-action@v2
       with:
-        tool: cargo-leptos@0.3.6,worker-build@0.9.0,wasm-opt,trunk,wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
+        tool: cargo-leptos@${{ steps.pins.outputs.cargo-leptos }},worker-build@${{ steps.pins.outputs.worker-build }},wasm-opt,trunk,wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
     - shell: bash
-      run: npm install --global wrangler@4.173.1
+      run: npm install --global wrangler@${{ steps.pins.outputs.wrangler }}
