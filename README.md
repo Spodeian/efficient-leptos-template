@@ -17,6 +17,8 @@ It asks for:
 | `forbidden_term` | A term that must never appear on the site |
 | `client` | What runs in the browser. A site: `islands` (default), `hydrate` or `none`. An app: `csr` |
 | `include_api` | The Cloudflare Worker behind `/api/*` (default yes) |
+| `include_accounts` | Passkey and emailed-link sign-in, public profiles and their moderation (default no; needs a site, and turns the API on) |
+| `egui_surfaces` | `none` (default), an egui `app` at `/app/`, one `embedded` in the home page (needs a site), or `both` |
 | `include_pwa` | A service worker, so the site works offline once visited and can be installed (default yes) |
 | `include_desktop` | A Windows, macOS and Linux app: the built site in a Tauri window (default no) |
 | `include_mobile` | The same for Android and iOS (default no) |

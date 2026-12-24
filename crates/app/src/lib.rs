@@ -1,6 +1,9 @@
 //! The pages.
 #![warn(missing_docs)]
 
+mod accounts;
+mod surfaces;
+
 use leptos::prelude::*;
 use shared::{CONTACT_EMAIL, SITE};
 use spodeian_leptos_ui::site::{Draft, PageMeta, SiteShell};
@@ -16,8 +19,11 @@ pub fn App(
         view! {
             <SiteShell site=&SITE current=page.path.to_string()>
                 <PageMeta site=&SITE page=page />
+                {accounts::menu()}
                 <h1>{page.title}</h1>
                 {body(page.id)}
+                {accounts::body(page.id)}
+                {surfaces::body(page.id)}
             </SiteShell>
         }
     })
@@ -58,11 +64,13 @@ fn body(id: &str) -> AnyView {
             </Draft>
         }
         .into_any(),
-        _ => view! {
+        "not-found" => view! {
             <p>
                 <a href="/">"Go to the home page"</a>
             </p>
         }.into_any(),
+        // Pages an option adds draw themselves.
+        _ => ().into_any(),
     }
 }
 

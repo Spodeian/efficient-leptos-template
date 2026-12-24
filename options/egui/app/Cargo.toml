@@ -1,0 +1,19 @@
+[package]
+name = "egui-app"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The egui app at /app/, built by Trunk"
+publish = false
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+eframe = { workspace = true }
+shared = { workspace = true }
+spodeian-ui = { workspace = true, features = ["accesskit", "site"] }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true }
+
+[lints]
+workspace = true
