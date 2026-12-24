@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the deploy workflow publishes to Cloudflare Workers only, from `main`.
 
 ### Fixed
+- A project generated with cargo-generate 0.23.10 no longer keeps the `options.rhai` hook.
 - `scripts/build.sh` no longer passes `--all-features` to `wasm-opt`, which with binaryen 133 wrote WebAssembly that browsers refused to load.
 
 ### Removed
