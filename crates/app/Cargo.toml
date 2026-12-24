@@ -36,12 +36,5 @@ hydrate = [
 csr = ["leptos/csr", "spodeian-leptos-ui/csr"]
 # {% endif %}
 
-# {% if include_xtask == false and client != "csr" %}
-# Writes the pages; scripts/build.sh runs it.
-[[bin]]
-name = "render"
-required-features = ["ssr"]
-# {% endif %}
-
 [lints]
 workspace = true
