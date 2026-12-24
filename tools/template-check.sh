@@ -184,6 +184,46 @@ check() { # the nine fields above
   cd "$root"
 }
 
+# A change to the template reaches a generated project that has its own edits, and a change to the
+# same line as one of them is left as a conflict.
+replay_check() {
+  local template="$work/replay-template" name=replayed
+  cp -r "$work/template" "$template"
+  as_check() { git -c user.name=check -c user.email=check@example.com "$@"; }
+  commit() { git add -A && as_check commit -qm "$1"; }
+  (cd "$template" && git init -q && commit template)
+  (cd "$work" && cargo generate --path "$template" --name "$name" --silent --vcs none \
+    -d brand_name="Check Studio" -d domain=my-site.example.com -d forbidden_term="lorem ipsum" \
+    -d client=islands -d include_api=true -d ecosystem=false -d include_pwa=true \
+    -d include_desktop=false -d include_mobile=false -d include_accounts=false \
+    -d egui_surfaces=none -d include_xtask=false)
+  cd "$work/$name"
+  git init -q && commit generated
+  echo '/* ours */' >>public/site.css
+  commit ours
+  echo 'dummy template change' >"$template/public/dummy.txt"
+  sed -i.bak '1i /* theirs */' "$template/public/site.css" && rm "$template/public/site.css.bak"
+  (cd "$template" && commit dummy)
+  # No commit is recorded yet, so this also checks that the first update finds it.
+  bash tools/template-update.sh --template "$template"
+  grep -q 'theirs' public/site.css && grep -q 'ours' public/site.css && [ -f public/dummy.txt ]
+  grep -qF "commit = \"$(git -C "$template" rev-parse HEAD)\"" .template.toml
+  commit updated
+  sed -i.bak 's/theirs/theirs, edited/' public/site.css && rm public/site.css.bak
+  commit mine
+  sed -i.bak 's/theirs/theirs, again/' "$template/public/site.css" && rm "$template/public/site.css.bak"
+  (cd "$template" && commit again)
+  if bash tools/template-update.sh --template "$template"; then
+    echo "template-check: a conflicting template change was not reported" >&2
+    return 1
+  fi
+  grep -q '^<<<<<<<' public/site.css
+  cd "$root"
+}
+
+echo "=== template-check: replaying a template change"
+replay_check
+
 for set in "${sets[@]}"; do
   echo "=== template-check: $set"
   # shellcheck disable=SC2086

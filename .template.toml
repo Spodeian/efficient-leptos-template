@@ -1,0 +1,19 @@
+# Written by cargo-generate. `bash tools/template-update.sh` reads it, and records `commit`.
+template = "https://github.com/Spodeian/efficient-leptos-template"
+commit = ""
+name = "{{project-name}}"
+authors = "{{authors}}"
+
+[values]
+brand_name = "{{brand_name}}"
+domain = "{{domain}}"
+forbidden_term = "{{forbidden_term}}"
+client = "{{client}}"
+include_api = {{include_api}}
+include_accounts = {{include_accounts}}
+egui_surfaces = "{{egui_surfaces}}"
+include_pwa = {{include_pwa}}
+include_desktop = {{include_desktop}}
+include_mobile = {{include_mobile}}
+include_xtask = {{include_xtask}}
+ecosystem = {{ecosystem}}

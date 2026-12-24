@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `.template.toml` and `tools/template-update.sh`: a generated project can replay later template changes into itself, with or without `include_xtask`.
 - Generated projects get the shared workspace lints of `spodeian-core`.
 - Generated projects get their own `CHANGELOG.md`, `ARCHITECTURE.md` and `repository`.
 - `include_xtask` prompt, off by default: without it a project builds with Trunk, `wasm-bindgen` and Wrangler through `scripts/build.sh`, and has no `xtask` crate.

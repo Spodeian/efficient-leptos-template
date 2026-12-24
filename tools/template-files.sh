@@ -4,7 +4,7 @@
 # A folder ending in `/` stands for everything in it.
 # shellcheck disable=SC2154
 expected_files() {
-  printf '%s\n' .cargo/config.toml .config/nextest.toml .gitattributes .gitignore .node-version .nvmrc \
+  printf '%s\n' .cargo/config.toml .config/nextest.toml .gitattributes .gitignore .node-version .nvmrc .template.toml \
     .githooks/commit-msg .githooks/pre-push .github/actions/web-tools/action.yml .github/dependabot.yml \
     .github/pull_request_template.md .github/workflows/{ci,release,restore-dev,static}.yml \
     AGENTS.md ARCHITECTURE.md CHANGELOG.md CLAUDE.md LICENSE README.md \
@@ -13,7 +13,7 @@ expected_files() {
     crates/shared/Cargo.toml crates/shared/src/{accounts,api,ecosystem,lib,surfaces}.rs \
     e2e/package.json e2e/package-lock.json e2e/playwright.config.ts e2e/tests/site.spec.ts \
     public/{_headers,favicon.svg,kit.css,site.css} \
-    tools/{ci-steps,coverage,local-ci,merge,release,test-pre-push}.sh \
+    tools/{ci-steps,coverage,local-ci,merge,release,template-update,test-pre-push}.sh \
     tools/{deny-baseline.toml,repo.toml,shared.sums,wasm-clippy/clippy.toml}
   if [ "$client" = csr ]; then
     printf '%s\n' Trunk.toml crates/web/Cargo.toml crates/web/index.html crates/web/src/main.rs

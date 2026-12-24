@@ -45,3 +45,12 @@ By default a project builds with the standard tools: Trunk for what runs wholly 
 Replace every `<Draft>` in `crates/app` before a production build. Each generated project has its own
 `LICENSE`. The template itself is under `LICENSE.md`. See [ARCHITECTURE.md](ARCHITECTURE.md) and
 [TESTING.md](TESTING.md).
+
+## Template updates
+
+In a generated project, `bash tools/template-update.sh` brings in what has changed here since it was
+made (needs git and `cargo-generate`, with or without `include_xtask`). It reads the answers in
+`.template.toml`, merges the changes, stages the result to review, and leaves conflict markers where
+the project and the template changed the same lines. `--to <ref>` picks a version other than the
+default branch, `-d name=value` answers a question added since, and `--from <commit>` names the
+starting commit when the project was edited before its first commit.
