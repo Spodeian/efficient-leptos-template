@@ -29,7 +29,10 @@ bundle() {
   wasm-bindgen --target web --no-typescript --out-dir "$2" --out-name "$3" \
     "$target/wasm32-unknown-unknown/$profile/${1//-/_}.wasm"
   if command -v wasm-opt >/dev/null; then
-    wasm-opt "$opt" --all-features -o "$2/$3_bg.wasm" "$2/$3_bg.wasm"
+    # Name what browsers run: `--all-features` lets a new binaryen rewrite imports into a form
+    # they refuse to load. The same list as the Trunk pages' `data-wasm-opt-params`.
+    wasm-opt "$opt" --enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int \
+      --enable-sign-ext --enable-reference-types --enable-multivalue -o "$2/$3_bg.wasm" "$2/$3_bg.wasm"
   else
     echo "build.sh: wasm-opt (binaryen) not found, so $3 is not size-optimised" >&2
   fi
