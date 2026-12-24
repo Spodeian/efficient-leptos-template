@@ -66,32 +66,20 @@ jobs:
             git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
 
-      - name: Install Rust Stable Toolchain
-        uses: dtolnay/rust-toolchain@1.98.1
+      - uses: dtolnay/rust-toolchain@1.98.1
         with:
+          components: rustfmt, clippy, llvm-tools-preview
           targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/web-tools
 
-      - name: Cache Cargo Dependencies
-        uses: Swatinem/rust-cache@v2
-
-      # scripts/build-web.sh pins cargo-leptos (and through it Sass and wasm-opt) and
-      # installs the wasm-bindgen CLI at the version in Cargo.lock.
-      - name: Cache Build Tools
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/bin/cargo-leptos
-            ~/.cargo/bin/wasm-bindgen
-            ~/.cache/cargo-leptos
-          key: ${{ runner.os }}-web-tools-${{ hashFiles('scripts/build-web.sh', 'Cargo.lock') }}
-
-      - name: Build Pre-rendered Web Release
-        run: bash scripts/build-web.sh
+      - name: Build the site
+        run: cargo xtask build --env production
 
       - name: Package the site
         run: |
           out="${{ github.event.repository.name }}-${{ needs.plan.outputs.version }}-web.zip"
-          (cd target/site && zip -qr "$GITHUB_WORKSPACE/$out" .)
+          (cd dist/public && zip -qr "$GITHUB_WORKSPACE/$out" .)
 
       - uses: actions/upload-artifact@v7
         with:

@@ -45,6 +45,7 @@ dependencies = [
  "leptos_meta",
  "shared",
  "spodeian-leptos-ui",
+ "spodeian-site",
 ]
 
 [[package]]

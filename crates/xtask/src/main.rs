@@ -3,39 +3,31 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use app::App;
-use leptos::config::LeptosOptions;
-use leptos::prelude::*;
 use shared::SITE;
-use spodeian_leptos_ui::site::render_document;
-use spodeian_site::build::pipeline::Error;
 use spodeian_site::build::xtask::{XtaskConfig, main_with};
-use spodeian_site::manifest::PageDef;
+use spodeian_site::manifest::{GuardRules, SiteManifest};
 
-fn render(page: &PageDef) -> Result<String, Error> {
-    // Leptos's own island loader, which every page with islands must carry.
-    let options = LeptosOptions::builder().output_name("web").build();
-    let loader = view! { <HydrationScripts options islands=true /> }.to_html();
-    let head = format!(
-        "<link rel=\"stylesheet\" href=\"/kit.css\"><link rel=\"stylesheet\" href=\"/site.css\">\
-         <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">{loader}"
-    );
-    let path = page.path.to_string();
-    Ok(render_document(
-        &SITE,
-        &head,
-        move || view! { <App path=path /> },
-    ))
-}
+mod render;
+
+/// The site with its guard rules, which stay here: `SITE` is also built into the browser bundle,
+/// where the forbidden terms would be published and then fail their own check.
+const CHECKED: SiteManifest = SiteManifest {
+    guard: GuardRules {
+        // Terms that must never appear on the site.
+        forbidden: &["{{forbidden_term}}"],
+        ..GuardRules::NONE
+    },
+    ..SITE
+};
 
 fn main() -> ExitCode {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(2)
         .unwrap_or_else(|| Path::new("."));
-    let mut config = XtaskConfig::new(root, &SITE, &[]);
+    let mut config = XtaskConfig::new(root, &CHECKED, &[]);
     config.css_path = root.join("public/kit.css");
-    match main_with(&config, render) {
+    match main_with(&config, render::render) {
         Ok(message) => {
             println!("{message}");
             ExitCode::SUCCESS
@@ -49,7 +41,7 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::render;
+    use super::render::render;
     use shared::SITE;
 
     #[test]

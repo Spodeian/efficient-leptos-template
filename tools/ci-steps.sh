@@ -40,5 +40,22 @@ if [ -n "${CHROMEDRIVER:-}" ]; then
 else
   slow gap "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
 fi
-# The browser tests went with the demo app; C6b adds them against a generated site.
-slow gap "e2e" "not written for the site skeleton yet"
+# The template generates and checks a project per option set; a project checks itself.
+site() {
+  cargo xtask build --env preview --skip-check &&
+    (cd e2e && npm ci --prefer-offline --no-audit --no-fund && npx playwright install chromium && npx playwright test)
+}
+needs="cargo-leptos trunk wasm-bindgen worker-build wrangler npx"
+if [ -f cargo-generate.toml ]; then
+  run=(bash tools/template-check.sh)
+  needs+=" cargo-generate"
+else
+  run=(site)
+fi
+have=1
+for tool in $needs; do command -v "$tool" >/dev/null || have=0; done
+if [ $have = 1 ]; then
+  slow step "site build and e2e" "${run[@]}"
+else
+  slow missing "site build and e2e" "$needs"
+fi

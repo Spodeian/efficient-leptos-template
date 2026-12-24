@@ -14,8 +14,3 @@ experiment = []
 check = "wasm browser tests"
 reason = "CHROMEDRIVER not configured on this machine"
 review = "2027-01-15"
-
-[[gap]]
-check = "e2e"
-reason = "not written for the site skeleton yet (ecosystem plan C6b)"
-review = "2027-01-15"

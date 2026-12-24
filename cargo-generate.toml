@@ -13,8 +13,8 @@ ignore = [
     "ARCHITECTURE.md",
     "README.md",
     "LICENSE.md",
-    # CI that tests the template itself.
-    ".github/workflows/template.yml",
+    # Checks of the template itself.
+    "tools/template-check.sh",
 ]
 # Copied verbatim: GitHub `${{ }}` expressions and binaries break Liquid.
 exclude = [".github/**", "tools/**", "**/*.png", "**/*.ico", "**/*.woff2"]
@@ -32,6 +32,22 @@ regex = "^[a-z0-9.-]+\\.[a-z]{2,}$"
 type = "string"
 prompt = "A term that must never appear on the site"
 default = "lorem ipsum"
+
+[placeholders.client]
+type = "string"
+prompt = "What runs in the browser (a site: islands, hydrate or none; an app: csr)"
+choices = ["islands", "hydrate", "none", "csr"]
+default = "islands"
+
+[placeholders.include_api]
+type = "bool"
+prompt = "Include the API Worker?"
+default = true
+
+[placeholders.ecosystem]
+type = "bool"
+prompt = "Is this a *.spodeian.trade project?"
+default = false
 
 [hooks]
 post = ["generated.rhai"]

@@ -9,17 +9,14 @@ authors = ["{{authors}}"]
 edition = "2024"
 license = "Proprietary"
 readme = "README.md"
-description = "A Leptos site on the Spodeian site kit"
+description = "A Leptos project on the Spodeian site kit"
 repository = "https://github.com/Spodeian/efficient-leptos-template"
 
 [workspace.dependencies]
-serde_json = "1"
 spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.0" }
-leptos = { version = "=0.8.23", default-features = false, features = ["islands"] }
-leptos_router = { version = "=0.8.17", default-features = false }
+leptos = { version = "=0.8.23", default-features = false }
 leptos_meta = { version = "=0.8.7", default-features = false }
 worker = { version = "0.9", features = ["http"] }
-http = "1"
 
 wasm-bindgen = "0.2"
 console_error_panic_hook = "0.1"
@@ -27,15 +24,15 @@ shared = { path = "crates/shared" }
 app = { path = "crates/app" }
 spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^0.4.0" }
 spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^0.4.0" }
-any_spawner = "0.3"
-futures = "0.3"
-hydration_context = "0.3"
 
 [workspace.metadata.spodeian]
-client = "islands"
+client = "{{client}}"
+# {% if include_api %}
 worker = true
+# {% endif %}
 pwa = true
 
+# {% if client == "islands" or client == "hydrate" %}
 [[workspace.metadata.leptos]]
 name = "web"
 output-name = "web"
@@ -45,6 +42,7 @@ lib-features = ["hydrate"]
 lib-default-features = false
 site-root = "target/site"
 site-pkg-dir = "pkg"
+# {% endif %}
 
 [workspace.lints.rust]
 unsafe_code = "deny"

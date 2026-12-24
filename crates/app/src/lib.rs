@@ -1,17 +1,18 @@
-//! The pages, pre-rendered at build time.
+//! The pages.
 #![warn(missing_docs)]
 
 use leptos::prelude::*;
 use shared::{CONTACT_EMAIL, SITE};
 use spodeian_leptos_ui::site::{Draft, PageMeta, SiteShell};
+use spodeian_site::manifest::PageDef;
 
 /// The page at `path`, or the 404 page.
 #[component]
 pub fn App(
-    /// A path from `SITE.pages`.
+    /// The address's path, with or without a trailing slash.
     path: String,
 ) -> impl IntoView {
-    SITE.pages.iter().find(|p| p.path == path).map(|page| {
+    page_at(&path).map(|page| {
         view! {
             <SiteShell site=&SITE current=page.path.to_string()>
                 <PageMeta site=&SITE page=page />
@@ -20,6 +21,18 @@ pub fn App(
             </SiteShell>
         }
     })
+}
+
+/// The page served at `path`; an unknown address gets the 404 page, as the server sends it.
+fn page_at(path: &str) -> Option<&'static PageDef> {
+    let path = match path.trim_end_matches('/') {
+        "" => "/",
+        trimmed => trimmed,
+    };
+    SITE.pages
+        .iter()
+        .find(|p| p.path == path)
+        .or_else(|| SITE.pages.iter().find(|p| p.id == "not-found"))
 }
 
 /// Replace each draft with real copy: a production build refuses to compile while one is left.
@@ -37,9 +50,7 @@ fn body(id: &str) -> AnyView {
             </Draft>
         }
         .into_any(),
-        "contact" => view! {
-            <p>"Email "<a href=format!("mailto:{CONTACT_EMAIL}")>{CONTACT_EMAIL}</a>"."</p>
-        }
+        "contact" => view! { <p>"Email "<a href=format!("mailto:{CONTACT_EMAIL}")>{CONTACT_EMAIL}</a>"."</p> }
         .into_any(),
         "privacy" => view! {
             <Draft label="privacy policy">
@@ -47,6 +58,23 @@ fn body(id: &str) -> AnyView {
             </Draft>
         }
         .into_any(),
-        _ => view! { <p><a href="/">"Go to the home page"</a></p> }.into_any(),
+        _ => view! {
+            <p>
+                <a href="/">"Go to the home page"</a>
+            </p>
+        }.into_any(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::page_at;
+
+    #[test]
+    fn finds_pages_and_falls_back_to_not_found() {
+        let id = |path| page_at(path).map(|p| p.id);
+        assert_eq!(id(""), Some("home"));
+        assert_eq!(id("/about/"), Some("about"));
+        assert_eq!(id("/nowhere"), Some("not-found"));
     }
 }

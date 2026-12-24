@@ -1,60 +1,35 @@
-# Architecture Guide · `efficient-leptos-template`
+# Architecture
 
-This template builds **two complementary targets from one Leptos 0.8 codebase**:
-1. **Serverless Edge Web Release (`ssr` + `hydrate`)**: Pre-rendered static HTML + WASM hydration deployed to Cloudflare Pages, GitHub Pages, Netlify, or S3.
-2. **Native Desktop & Mobile Bundle (`csr` + `Tauri v2`)**: Local OS executable and mobile shell (`crates/desktop`) communicating with frontend components through typed Tauri IPC commands.
+A generated project is a small workspace on `spodeian-site`, which holds the build pipeline, the
+page shell, preferences and the Worker's router.
 
-**Edge mode.** Generating with `include_desktop=false` keeps only target 1: cargo-generate drops `crates/desktop`, `crates/app/src/tauri_bridge.rs`, the Trunk shell (`crates/web/index.html`, `Trunk.toml`), the `csr` features, and `.github/workflows/desktop.yml`, along with everything `include_mobile=false` drops: the mobile scripts, toolchain targets, iOS icons and `.github/workflows/mobile.yml`. `include_mobile` is only asked when the desktop runner is included, because Tauri builds the mobile apps. Code that exists only for the desktop build sits inside a Liquid `if include_desktop` block whose tags are written in comments, so this repo still compiles as-is. Keep new desktop-only code inside those tags, and `template.yml` CI proves both modes generate and lint cleanly.
-
----
-
-## 1. Five-Crate Dual-Target Topology
-
-```mermaid
-graph TD
-    Shared["crates/shared<br/>Domain Models · WGSL Shaders · Export/Import"]
-    App["crates/app<br/>Leptos 0.8 UI · Tauri IPC Bridge · Analytics · UndoStack · IndexedDB Persistence"]
-    Web["crates/web<br/>WASM Entrypoints (hydrate OR csr) · SCSS · PWA Service Worker · Trunk Shell"]
-    Ssg["crates/ssg<br/>Static Route Generator (ssr) · sitemap.xml · robots.txt · CSP Script Hasher"]
-    Desktop["crates/desktop<br/>Tauri v2 Runner · IPC Handlers · Strict Webview CSP · mimalloc"]
-
-    App --> Shared
-    Web --> App
-    Web --> Shared
-    Ssg --> App
-    Ssg --> Shared
-    Desktop --> Shared
-    Desktop -. serves .-> Web
-```
-
-| Crate | Features | Responsibility |
+| Crate | Holds | Left out when |
 |---|---|---|
-| `crates/shared` | *(default)* | Portable domain models (`Item`, `ItemCollection`, `AppState`, `UndoStack`), `ComputeRuntimeSummary`, WGSL compute kernel (`PARAMETRIC_HARMONIC_WGSL_SHADER`), and JSON/CSV/BSON/SVG/HTML/`#state=` interchange. |
-| `crates/app` | `ssr`, `hydrate`, `csr` *(mutually exclusive)* | Reactive Leptos views, Tauri IPC bridge (`tauri_bridge`), searchable `CommandPaletteModal`, `AnalyticsPage`, and `spodeian-cache` persistence. |
-| `crates/web` | `hydrate` OR `csr` | Compiles to `hydrate()` when bundled by `cargo-leptos` for edge web hosting, or `start()` (CSR) when bundled by Trunk inside Tauri desktop/mobile builds. |
-| `crates/ssg` | `ssr` | Generates deterministic HTML for `/`, `/analytics`, `/about`, and `/404`, strips nonces, emits `sitemap.xml` & `robots.txt`, stamps `sw.js`, and computes SHA-256 CSP inline-script hashes. |
-| `crates/desktop` | `tauri` | Native Tauri v2 host registering IPC commands (`desktop_runtime_summary`, `compute_harmonic_sweep_native`) and enforcing webview CSP. |
+| `shared` | `SITE`: pages, navigation and API routes | never |
+| `app` | The pages, one `App` component for every mode | never |
+| `web` | Starts the browser bundle | `client = none` |
+| `api` | The Worker | `include_api = false` |
+| `xtask` | Guard rules, page rendering, build, check and deploy | never |
 
----
+## How a project is made from this repo
 
-## 2. Why Feature Mutually-Exclusive Modes (`ssr` / `hydrate` / `csr`)
+The tree as committed is the `islands` + API variant, so it compiles here as it is.
 
-Never pass `--all-features` to this workspace:
-- **Static SSR Build (`cargo clippy -p shared -p app -p ssg --features app/ssr`)**: Renders all routes at build time into zero-JS crawlable HTML.
-- **Web Hydration Build (`--features app/hydrate,web/hydrate`)**: Attaches client reactivity directly onto pre-rendered DOM nodes (`client_ready()` ensures post-mount state hydration never causes SSR/client mismatches).
-- **Desktop Tauri CSR Build (`--features app/csr,web/csr`)**: Trunk compiles a client-side bundle loaded offline from Tauri's embedded `frontendDist`.
+- **Whole files** that differ by choice are in `options/`; `generated.rhai` moves the chosen ones into
+  place, deletes what the choice leaves out, then deletes `options/`.
+- **A few lines** that differ are inside Liquid tags written in comments (`Cargo.toml` files), or are
+  Liquid inside a string (`wrangler.toml`, `xtask`).
 
----
+Prefer a whole file to tags. `tools/template-check.sh` proves each set of options.
 
-## 3. Tauri v2 IPC & Compute (`wasm32` + `wgpu`)
+## Modes
 
-- **Sequential Preview Sweeps**: `ParametricPreviewConfig::sample_points` and `batch_harmonic_sweep` evaluate sequentially without pulling a thread pool into the default template. Add `spodeian-parallel` when your app has CPU-bound batch work large enough to benefit from native parallelism.
-- **Safe Webview IPC (`crates/app/src/tauri_bridge.rs`)**: `is_tauri_desktop()` detects `window.__TAURI_INTERNALS__`, allowing frontend components to call `invoke_tauri_command("desktop_runtime_summary", "{}")` on desktop while staying purely in-browser on web deployments.
-- **WebGPU Compute Ready (`PARAMETRIC_HARMONIC_WGSL_SHADER`)**: Pair the bundled WGSL harmonic compute shader with `sml_kernel::WgpuContext::new_async` for GPU dispatch when `navigator.gpu` or Vulkan/Metal/DX12 is available.
+| `client` | Pages | Browser bundle |
+|---|---|---|
+| `islands` | Pre-rendered | Hydrates `#[island]` components only |
+| `hydrate` | Pre-rendered | Hydrates the whole page |
+| `none` | Pre-rendered | None |
+| `csr` | Drawn in the browser (`Render::Browser`) | The whole app, built by Trunk |
 
----
-
-## 4. Storage, CSP & Offline PWA
-
-- **Pre-paint Consistency**: `shell.rs` and `crates/web/index.html` share identical `THEME_PREPAINT_SCRIPT` logic restoring both theme and dyslexia preferences before first paint (`app_tests` asserts parity continuously).
-- **Working-Set Bounded Persistence**: `AsyncTieredStore` holds the active working set in RAM (`MEMORY_WORKING_SET_LIMIT = 100`) and spills overflow records to IndexedDB / disk backing.
+Guard rules live in `xtask`, not `SITE`: `SITE` is compiled into the browser bundle, which the guard
+scans.

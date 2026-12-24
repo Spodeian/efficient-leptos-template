@@ -17,4 +17,4 @@ This repository is licensed under **PolyForm Noncommercial 1.0.0** (`PolyForm-No
 
 ## Template placeholders
 
-`wrangler.toml` and `crates/desktop/tauri.conf.json` hold `{{project-name}}`, which cargo-generate fills in. CI in this repo fills it in before deploying (`static.yml`) and before the mobile check (`mobile.yml`). Desktop builds accept the raw placeholder, but Tauri's mobile entry point does not: to run `cargo tauri android dev` or `cargo tauri ios dev` in this repo, replace the placeholder in `tauri.conf.json` locally and do not commit that change.
+Files hold `{{…}}` placeholders that cargo-generate fills in; see [ARCHITECTURE.md](ARCHITECTURE.md).

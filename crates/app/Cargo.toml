@@ -12,12 +12,29 @@ publish = false
 leptos = { workspace = true }
 leptos_meta = { workspace = true }
 shared = { workspace = true }
+spodeian-site = { workspace = true }
 spodeian-leptos-ui = { workspace = true, features = ["site"] }
 
 # Exactly one rendering mode per build; there is deliberately no default.
 [features]
-ssr = ["leptos/ssr", "leptos_meta/ssr", "spodeian-leptos-ui/ssr"]
-hydrate = ["leptos/hydrate", "spodeian-leptos-ui/hydrate"]
+ssr = [
+    "leptos/ssr",
+    "leptos_meta/ssr",
+    "spodeian-leptos-ui/ssr",
+    # {% if client == "islands" %}
+    "leptos/islands",
+    # {% endif %}
+]
+hydrate = [
+    "leptos/hydrate",
+    "spodeian-leptos-ui/hydrate",
+    # {% if client == "islands" %}
+    "leptos/islands",
+    # {% endif %}
+]
+# {% if client == "csr" %}
+csr = ["leptos/csr", "spodeian-leptos-ui/csr"]
+# {% endif %}
 
 [lints]
 workspace = true

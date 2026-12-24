@@ -1,11 +1,28 @@
 # efficient-leptos-template
 
-A `cargo generate` template for Leptos sites on the Spodeian site kit.
+A `cargo generate` template for Leptos websites and apps on the Spodeian site kit.
 
 ```bash
 cargo generate --git https://github.com/Spodeian/efficient-leptos-template --name my-site
 ```
 
-It asks for the business name, the domain and a term that must never appear on the site. Replace every
-`<Draft>` in `crates/app` before a production build. Each generated project has its own `LICENSE`.
-The template itself is under `LICENSE.md`.
+It asks for:
+
+| Prompt | Choices |
+|---|---|
+| `brand_name`, `domain` | The business name and the domain, without `https://` |
+| `forbidden_term` | A term that must never appear on the site |
+| `client` | What runs in the browser. A site: `islands` (default), `hydrate` or `none`. An app: `csr` |
+| `include_api` | The Cloudflare Worker behind `/api/*` (default yes) |
+| `ecosystem` | Yes for a `*.spodeian.trade` project: shared preferences cookie and hub link |
+
+Then build and browse it:
+
+```bash
+cargo xtask build --env preview
+cargo xtask serve
+```
+
+Replace every `<Draft>` in `crates/app` before a production build. Each generated project has its own
+`LICENSE`. The template itself is under `LICENSE.md`. See [ARCHITECTURE.md](ARCHITECTURE.md) and
+[TESTING.md](TESTING.md).
