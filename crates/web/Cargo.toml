@@ -21,7 +21,7 @@ js-sys = { workspace = true }
 tracing = { workspace = true }
 app = { workspace = true }
 shared = { workspace = true }
-spodeian-telemetry = { workspace = true }
+spodeian-telemetry = { workspace = true, features = ["web"] }
 
 
 
