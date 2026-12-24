@@ -12,6 +12,10 @@ publish = false
 app = { workspace = true, features = ["csr"] }
 leptos = { workspace = true, features = ["csr"] }
 console_error_panic_hook = { workspace = true }
+# {% unless include_xtask %}
+shared = { workspace = true }
+spodeian-site = { workspace = true }
+# {% endunless %}
 
 [lints]
 workspace = true

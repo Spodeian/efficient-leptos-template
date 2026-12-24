@@ -3,8 +3,8 @@
   "productName": "{{project-name}}",
   "identifier": "{{ domain | split: "." | reverse | join: "." }}",
   "build": {
-    "beforeDevCommand": { "script": "cargo xtask build --env preview --skip-check", "cwd": "../.." },
-    "beforeBuildCommand": { "script": "cargo xtask build --env production", "cwd": "../.." },
+    "beforeDevCommand": { "script": "{% if include_xtask %}cargo xtask build --env preview --skip-check{% else %}bash scripts/build.sh preview{% endif %}", "cwd": "../.." },
+    "beforeBuildCommand": { "script": "{% if include_xtask %}cargo xtask build --env production{% else %}bash scripts/build.sh production{% endif %}", "cwd": "../.." },
     "frontendDist": "../../dist/public"
   },
   "app": {

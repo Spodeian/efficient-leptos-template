@@ -7,9 +7,9 @@ use shared::SITE;
 use spodeian_site::build::xtask::{XtaskConfig, main_with};
 use spodeian_site::manifest::{GuardRules, SiteManifest};
 
-// {% if client != "csr" %}
+// {%- if client != "csr" %}
 mod head;
-// {% endif %}
+// {%- endif %}
 mod render;
 
 /// The site with its guard rules, which stay here: `SITE` is also built into the browser bundle,

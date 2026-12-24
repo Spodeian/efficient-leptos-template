@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-// Build the site first (cargo xtask build --env preview).
+// Build the site first (see README).
 // tools/local-ci.sh gives each run on this machine its own port, so that a run never tests a
 // server another one started.
 const port = Number(process.env.E2E_PORT ?? 8789);

@@ -3,6 +3,8 @@
 use spodeian_site::manifest::{EguiSurface, Mount};
 
 /// The surfaces the build compiles and checks.
+// Skipped: rustfmt would want a different shape for each choice.
+#[rustfmt::skip]
 pub const SURFACES: &[EguiSurface] = &[
 {%- if egui_surfaces != "embedded" %}
     EguiSurface {
@@ -21,6 +23,7 @@ pub const SURFACES: &[EguiSurface] = &[
 ];
 
 /// The footer's link groups, with a link to any surface that has a page of its own.
+#[rustfmt::skip]
 macro_rules! footer {
     ($group:expr) => {
         &[

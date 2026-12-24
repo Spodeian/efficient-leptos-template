@@ -9,6 +9,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     {% if include_pwa %}<link rel="manifest" href="/manifest.json">
     <script src="/pwa.js" defer></script>{% endif %}
+    {% unless include_xtask %}<link data-trunk rel="copy-file" href="../../public/kit.css">
+    <link data-trunk rel="copy-file" href="../../public/site.css">
+    <link data-trunk rel="copy-file" href="../../public/favicon.svg">
+    <link data-trunk rel="copy-file" href="../../public/_headers">{% if include_pwa %}
+    <link data-trunk rel="copy-file" href="../../public/manifest.json">
+    <link data-trunk rel="copy-file" href="../../public/pwa.js">
+    <link data-trunk rel="copy-file" href="../../public/sw.js">{% endif %}{% endunless %}
     <link data-trunk rel="rust" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue">
 </head>
 <body></body>

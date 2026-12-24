@@ -10,7 +10,7 @@ page shell, preferences and the Worker's router.
 | `web` | Starts the browser bundle | `client = none` |
 | `api` | The Worker | `include_api = false` |
 | `native` | The desktop and mobile app: the built site in a Tauri window | neither `include_desktop` nor `include_mobile` |
-| `xtask` | Guard rules, page rendering, build, check and deploy | never |
+| `xtask` | Guard rules, page rendering, build, check and deploy | `include_xtask = false` (the default) |
 
 ## How a project is made from this repo
 
@@ -22,6 +22,12 @@ The tree as committed is the `islands` + API variant, so it compiles here as it 
   files), or are Liquid inside a string (`wrangler.toml`, `xtask`).
 
 Prefer a whole file to tags. `tools/template-check.sh` proves each set of options.
+
+## With and without xtask
+
+Without it, `scripts/build.sh` (from `options/no-xtask/`) runs Trunk, `wasm-bindgen`, `wasm-opt`
+and `worker-build`; `crates/app/src/bin/render.rs` writes the pre-rendered pages and the sitemap.
+The tree as committed keeps `xtask`, and `generated.rhai` removes it.
 
 ## Modes
 
