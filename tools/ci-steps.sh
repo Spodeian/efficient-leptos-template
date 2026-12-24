@@ -51,6 +51,14 @@ if [ ${#test_pkgs[@]} -gt 0 ]; then
 else
   skip "tests" "no crate in scope"
 fi
+# Seconds, so never skipped: every option set holds exactly its files (tools/template-files.sh).
+if [ -f cargo-generate.toml ]; then
+  if command -v cargo-generate >/dev/null; then
+    step "template file sets" bash tools/template-check.sh --files
+  else
+    missing "template file sets" cargo-generate
+  fi
+fi
 # The template generates and checks a project per option set; a project checks itself.
 site() {
   if [ -f scripts/build.sh ]; then bash scripts/build.sh preview; else cargo xtask build --env preview --skip-check; fi &&
