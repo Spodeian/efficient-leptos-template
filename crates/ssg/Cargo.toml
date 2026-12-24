@@ -14,7 +14,7 @@ app = { workspace = true, features = ["ssr"] }
 leptos = { workspace = true, features = ["ssr"] }
 leptos_axum = { workspace = true }
 tokio = { workspace = true }
-spodeian-web-utils = { workspace = true }
+spodeian-web-utils = { workspace = true, features = ["build"] }
 
 # cargo-leptos builds the bin package with `--features ssr`; rendering is always
 # server-side here, so the feature only needs to exist.

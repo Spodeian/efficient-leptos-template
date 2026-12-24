@@ -707,6 +707,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "console_error_panic_hook"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a06aeb73f470f66dcdbf7223caeebb85984942f22f1adb2a088cf9668146bbbc"
+dependencies = [
+ "cfg-if",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4387,6 +4397,7 @@ source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc675
 dependencies = [
  "serde",
  "serde_json",
+ "spodeian-telemetry",
  "spodeian-tokens",
  "wasm-bindgen",
  "web-sys",
@@ -4425,6 +4436,7 @@ name = "spodeian-telemetry"
 version = "2.0.0"
 source = "git+https://github.com/Spodeian/spodeian-core?tag=v6.0.0#a0353630fc67565d15aae8d78d3f1c731313dded"
 dependencies = [
+ "console_error_panic_hook",
  "js-sys",
  "paranoid-android",
  "serde",
@@ -4432,6 +4444,7 @@ dependencies = [
  "tracing",
  "tracing-oslog",
  "tracing-subscriber",
+ "tracing-web",
 ]
 
 [[package]]
@@ -5275,6 +5288,19 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-log",
+]
+
+[[package]]
+name = "tracing-web"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad1b385bc34748a00827cfaf5862756937e6738d6df2c9921a1a01ee39fd9bdb"
+dependencies = [
+ "js-sys",
+ "tracing-core",
+ "tracing-subscriber",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]
