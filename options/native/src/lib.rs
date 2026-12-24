@@ -4,6 +4,8 @@
 //! anything that calls `/api` needs the deployed site's address.
 #![cfg(not(target_arch = "wasm32"))]
 
+use tauri_plugin_opener::OpenerExt;
+
 /// Whether a link leaves the app, so the system's own program should open it. The app's pages are
 /// `tauri://localhost`, or `http://tauri.localhost` on Windows and Android.
 fn leaves_app(url: &tauri::Url) -> bool {
@@ -19,11 +21,12 @@ fn leaves_app(url: &tauri::Url) -> bool {
 pub fn run() {
     spodeian_telemetry::init_default();
     let links = tauri::plugin::Builder::<tauri::Wry>::new("outside-links")
-        .on_navigation(|_, url| {
+        .on_navigation(|webview, url| {
             if !leaves_app(url) {
                 return true;
             }
-            if let Err(e) = tauri_plugin_opener::open_url(url.as_str(), None::<&str>) {
+            // Through the plugin, not its free `open_url`, which cannot open anything on mobile.
+            if let Err(e) = webview.opener().open_url(url.as_str(), None::<&str>) {
                 tracing::warn!("cannot open {url}: {e}");
             }
             false
