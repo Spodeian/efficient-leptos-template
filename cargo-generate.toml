@@ -50,7 +50,7 @@ default = true
 
 [placeholders.include_accounts]
 type = "bool"
-prompt = "Include visitor accounts (passkeys and public profiles)? Needs the API Worker and a site"
+prompt = "Include visitor accounts (passkeys and public profiles)? A website only (no desktop or mobile app), with the API Worker"
 default = false
 
 [placeholders.egui_surfaces]
