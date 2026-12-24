@@ -104,4 +104,6 @@ if !variable::get("include_xtask") {
     }
 }
 file::delete("options");
+// cargo-generate before 0.26 leaves the pre-hook behind; newer ones may have removed it already.
+try { file::delete("options.rhai"); } catch {}
 file::delete("generated.rhai");
