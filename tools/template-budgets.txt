@@ -1,0 +1,10 @@
+# Gzipped bytes of each WebAssembly bundle: the largest any option set built, 2026-12-24.
+# tools/template-check.sh fails past 110% (ecosystem plan §6.3). After a change that is meant to
+# grow one, put its new SIZE line's number here.
+islands 26888
+hydrate 134410
+csr 95670
+worker-api 191464
+worker-accounts 808472
+egui-app 1742497
+egui-example 1772682

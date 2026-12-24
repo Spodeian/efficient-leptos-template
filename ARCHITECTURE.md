@@ -21,7 +21,7 @@ The tree as committed is the `islands` + API variant, so it compiles here as it 
 - **A few lines** that differ are inside Liquid tags written in comments (`Cargo.toml` and Rust
   files), or are Liquid inside a string (`wrangler.toml`, `xtask`).
 
-Prefer a whole file to tags. `tools/template-check.sh` proves each set of options.
+Prefer a whole file to tags. `tools/template-check.sh` proves each set of options, and `tools/template-files.sh` lists the files a set may hold, so add a new file there too.
 
 ## With and without xtask
 
