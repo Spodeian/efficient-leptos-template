@@ -1,5 +1,6 @@
 //! Pre-renders each page, with Leptos's loader for the browser bundle.
 
+use crate::head::head;
 use app::App;
 use leptos::config::LeptosOptions;
 use leptos::prelude::*;
@@ -13,10 +14,7 @@ pub fn render(page: &PageDef) -> Result<String, Error> {
     let options = LeptosOptions::builder().output_name("web").build();
     let islands = matches!("{{client}}", "islands");
     let loader = view! { <HydrationScripts options islands /> }.to_html();
-    let head = format!(
-        "<link rel=\"stylesheet\" href=\"/kit.css\"><link rel=\"stylesheet\" href=\"/site.css\">\
-         <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">{loader}"
-    );
+    let head = head() + &loader;
     let path = page.path.to_string();
     Ok(render_document(
         &SITE,

@@ -1,0 +1,25 @@
+[package]
+name = "native"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Desktop and mobile app: the built site in a Tauri window"
+publish = false
+
+[lib]
+name = "native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+# Nothing here is for the browser: the kit's wasm checks of a `csr` app cover every crate.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tauri = { workspace = true }
+tracing = { workspace = true }
+spodeian-telemetry = { workspace = true }
+
+[lints]
+workspace = true

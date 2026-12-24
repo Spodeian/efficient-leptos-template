@@ -37,7 +37,7 @@ jobs:
         run: |
           version=$(grep -m 1 -E '^version = "' Cargo.toml | cut -d '"' -f 2)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "desktop=$([ -d crates/desktop ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "desktop=$([ -e scripts/build-desktop.sh ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "mobile=$([ -e scripts/build-android.sh ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "Version $version"
 
@@ -112,12 +112,10 @@ jobs:
             git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
 
-      # This template repo's own files still hold cargo-generate placeholders. Generated
-      # projects have real values there, so this step changes nothing in them.
       - name: Fill in template placeholders
         run: |
           name="${{ github.event.repository.name }}"
-          for f in crates/desktop/tauri.conf.json; do
+          for f in crates/native/tauri.conf.json; do
             if [ -f "$f" ]; then
               perl -pi -e "s/\{\{project-name\}\}/$name/g; s/\{\{crate_name\}\}/${name//-/_}/g" "$f"
             fi
@@ -126,6 +124,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           targets: ${{ matrix.target }},wasm32-unknown-unknown
+          components: rustfmt
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -137,9 +136,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
 
+      - uses: ./.github/actions/web-tools
       - uses: taiki-e/install-action@v2
         with:
-          tool: trunk,tauri-cli
+          tool: tauri-cli
 
       - name: Build the installers
         run: cargo tauri build --target ${{ matrix.target }}
@@ -163,7 +163,7 @@ jobs:
   android:
     name: Android
     needs: plan
-    if: needs.plan.outputs.desktop == 'true' && needs.plan.outputs.mobile == 'true'
+    if: needs.plan.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -177,12 +177,10 @@ jobs:
             git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
 
-      # This template repo's own files still hold cargo-generate placeholders. Generated
-      # projects have real values there, so this step changes nothing in them.
       - name: Fill in template placeholders
         run: |
           name="${{ github.event.repository.name }}"
-          for f in crates/desktop/tauri.conf.json; do
+          for f in crates/native/tauri.conf.json; do
             if [ -f "$f" ]; then
               perl -pi -e "s/\{\{project-name\}\}/$name/g; s/\{\{crate_name\}\}/${name//-/_}/g" "$f"
             fi
@@ -199,9 +197,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - uses: ./.github/actions/web-tools
       - uses: taiki-e/install-action@v2
         with:
-          tool: trunk,tauri-cli
+          tool: tauri-cli
 
       - name: Build the APK
         run: |
@@ -218,8 +217,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          apk=$(find crates/desktop/gen/android/app/build/outputs/apk -name '*release*.apk' | head -n 1)
-          if [ -z "$apk" ]; then echo "::error::no release APK under crates/desktop/gen/android/app/build/outputs/apk"; exit 1; fi
+          apk=$(find crates/native/gen/android/app/build/outputs/apk -name '*release*.apk' | head -n 1)
+          if [ -z "$apk" ]; then echo "::error::no release APK under crates/native/gen/android/app/build/outputs/apk"; exit 1; fi
           out="${{ github.event.repository.name }}-${{ needs.plan.outputs.version }}-android"
           if [ -n "$KEYSTORE_BASE64" ]; then
             tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
@@ -241,7 +240,7 @@ jobs:
   ios:
     name: iOS (simulator)
     needs: plan
-    if: needs.plan.outputs.desktop == 'true' && needs.plan.outputs.mobile == 'true'
+    if: needs.plan.outputs.mobile == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -255,12 +254,10 @@ jobs:
             git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
 
-      # This template repo's own files still hold cargo-generate placeholders. Generated
-      # projects have real values there, so this step changes nothing in them.
       - name: Fill in template placeholders
         run: |
           name="${{ github.event.repository.name }}"
-          for f in crates/desktop/tauri.conf.json; do
+          for f in crates/native/tauri.conf.json; do
             if [ -f "$f" ]; then
               perl -pi -e "s/\{\{project-name\}\}/$name/g; s/\{\{crate_name\}\}/${name//-/_}/g" "$f"
             fi
@@ -272,9 +269,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: trunk
+      - uses: ./.github/actions/web-tools
 
       # The prebuilt tauri-cli for macOS is x86_64, and under Rosetta its own `brew` calls
       # fail on the ARM runner, so the iOS job builds the CLI natively and installs what
@@ -292,8 +287,8 @@ jobs:
       - name: Package
         run: |
           out="${{ github.event.repository.name }}-${{ needs.plan.outputs.version }}-ios-simulator.zip"
-          app=$(find crates/desktop/gen/apple/build -name '*.app'  | head -n 1)
-          if [ -z "$app" ]; then echo "::error::no simulator .app under crates/desktop/gen/apple/build"; exit 1; fi
+          app=$(find crates/native/gen/apple/build -name '*.app'  | head -n 1)
+          if [ -z "$app" ]; then echo "::error::no simulator .app under crates/native/gen/apple/build"; exit 1; fi
           ditto -c -k --keepParent "$app" "$out"
 
       - uses: actions/upload-artifact@v7

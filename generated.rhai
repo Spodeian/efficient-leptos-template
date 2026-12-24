@@ -16,6 +16,7 @@ if client == "none" {
 }
 if client == "csr" {
     file::delete("crates/web/src/lib.rs");
+    file::delete("crates/xtask/src/head.rs");
     file::rename("options/csr/main.rs", "crates/web/src/main.rs");
     file::rename("options/csr/index.html", "crates/web/index.html");
     file::rename("options/csr/web.Cargo.toml", "crates/web/Cargo.toml");
@@ -29,6 +30,27 @@ if !variable::get("include_api") {
 }
 if variable::get("ecosystem") {
     file::rename("options/ecosystem/ecosystem.rs", "crates/shared/src/ecosystem.rs");
+}
+if !variable::get("include_pwa") {
+    file::delete("public/manifest.json");
+    file::delete("public/pwa.js");
+}
+let desktop = variable::get("include_desktop");
+let mobile = variable::get("include_mobile");
+if desktop || mobile {
+    file::rename("options/native", "crates/native");
+}
+if desktop || mobile {
+    file::rename("options/scripts", "scripts");
+    if !desktop {
+        file::delete("scripts/build-desktop.sh");
+        file::delete("scripts/build-desktop.ps1");
+    }
+    if !mobile {
+        for name in ["build-android.sh", "build-android.ps1", "build-ios.sh", "build-ios.ps1"] {
+            file::delete(`scripts/${name}`);
+        }
+    }
 }
 file::delete("options");
 file::delete("generated.rhai");

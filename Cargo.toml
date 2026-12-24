@@ -20,6 +20,12 @@ serde_json = "1"
 futures = "0.3"
 http = "1"
 worker = { version = "0.9", features = ["http"] }
+# {% if include_desktop or include_mobile %}
+tauri = "2"
+tauri-build = "2"
+tracing = "0.1"
+spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
+# {% endif %}
 
 wasm-bindgen = "0.2"
 console_error_panic_hook = "0.1"
@@ -33,7 +39,9 @@ client = "{{client}}"
 # {% if include_api %}
 worker = true
 # {% endif %}
+# {% if include_pwa %}
 pwa = true
+# {% endif %}
 
 # {% if client == "islands" or client == "hydrate" %}
 [[workspace.metadata.leptos]]

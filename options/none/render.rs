@@ -1,5 +1,6 @@
 //! Pre-renders each page. Nothing runs in the browser.
 
+use crate::head::head;
 use app::App;
 use leptos::prelude::*;
 use shared::SITE;
@@ -8,13 +9,11 @@ use spodeian_site::build::pipeline::Error;
 use spodeian_site::manifest::PageDef;
 
 pub fn render(page: &PageDef) -> Result<String, Error> {
-    let head = "<link rel=\"stylesheet\" href=\"/kit.css\">\
-        <link rel=\"stylesheet\" href=\"/site.css\">\
-        <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">";
+    let head = head();
     let path = page.path.to_string();
     Ok(render_document(
         &SITE,
-        head,
+        &head,
         move || view! { <App path=path /> },
     ))
 }

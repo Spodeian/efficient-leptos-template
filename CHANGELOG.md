@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `include_pwa`, `include_desktop` and `include_mobile` prompts. The desktop and mobile app is `crates/native`, a Tauri window over the built site.
 - `client` prompt: `islands`, `hydrate`, `none` (a site) or `csr` (a browser-only app), and `include_api` and `ecosystem` prompts.
 - End-to-end tests in every generated project (`e2e/`), and `tools/template-check.sh`, which checks, builds and browses a project for each set of options.
 
@@ -16,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the deploy workflow publishes to Cloudflare Workers only, from `main`.
 
 ### Removed
-- **Breaking:** the demo app and its browser tests, the `include_cloudflare_pages` prompt and GitHub Pages deployment. Desktop, mobile and PWA options return before this is merged.
+- **Breaking:** the demo app and its browser tests, the `include_cloudflare_pages` prompt and GitHub Pages deployment.
 
 ## [0.4.0] - 2026-12-01
 

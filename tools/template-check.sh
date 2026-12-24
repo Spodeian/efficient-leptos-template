@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Generates a project for each set of options, then checks, tests, builds and browses it.
 #   bash tools/template-check.sh                            every set below
-#   bash tools/template-check.sh "islands true false" ...   only these (client include_api ecosystem)
-# Needs cargo-generate, cargo-leptos, trunk, wasm-bindgen, worker-build, wrangler and npm.
+#   bash tools/template-check.sh "islands true false true false false" ...   only these (the fields below)
+# Needs cargo-generate, cargo-leptos, trunk, wasm-bindgen, worker-build, wrangler, cargo-deny and
+# npm, and on Linux the WebKitGTK development packages for the sets with an app.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-# Every client with and without the Worker; `ecosystem` varies alongside.
-sets=("islands true false" "islands false true" "hydrate true true" "hydrate false false"
-  "none true false" "none false false" "csr true true" "csr false false")
+# client include_api ecosystem include_pwa include_desktop include_mobile: every client with and
+# without the Worker, and include_pwa, include_desktop and include_mobile in pairs with it.
+sets=("islands true false true false false" "islands false true false true true"
+  "hydrate true true true true false" "hydrate false false false false true"
+  "none true false false true true" "none false false true false false"
+  "csr true true false false true" "csr false false true true false")
 [ $# -eq 0 ] || sets=("$@")
 
 work=$(mktemp -d)
@@ -18,32 +22,41 @@ mkdir "$work/template"
 # One build folder for all the projects, so dependencies compile once.
 export CARGO_TARGET_DIR=${TEMPLATE_CHECK_TARGET:-$root/target/template-check}
 
-check() { # client include_api ecosystem
-  local name=check-$1-$2-$3 domain=example.com
+check() { # the six fields above
+  local name=check-$1-$2-$3-$4-$5-$6 domain=my-site.example.com
   [ "$3" = false ] || domain=check.spodeian.trade
   # cargo-generate deletes hook files relative to the current folder, so run it from outside.
   (cd "$work" && cargo generate --path "$work/template" --name "$name" --silent --vcs none \
     -d brand_name="Check Studio" -d domain="$domain" -d forbidden_term="lorem ipsum" \
-    -d client="$1" -d include_api="$2" -d ecosystem="$3")
+    -d client="$1" -d include_api="$2" -d ecosystem="$3" \
+    -d include_pwa="$4" -d include_desktop="$5" -d include_mobile="$6")
   cd "$work/$name"
-  if grep -rnE '\{\{|\{%' Cargo.toml wrangler.toml crates public; then
+  if grep -rnIE '\{\{|\{%' Cargo.toml wrangler.toml rust-toolchain.toml crates public; then
     echo "template-check: unrendered template syntax" >&2
     return 1
   fi
   if [ -e options ] || [ -e generated.rhai ] || { [ "$2" = false ] && [ -e crates/api ]; } ||
-    { [ "$1" = none ] && [ -e crates/web ]; }; then
+    { [ "$1" = none ] && [ -e crates/web ]; } ||
+    { [ "$4" = false ] && { [ -e public/pwa.js ] || [ -e public/manifest.json ]; }; } ||
+    { [ "$5 $6" = "false false" ] && { [ -e crates/native ] || [ -e scripts ]; }; }; then
     echo "template-check: files left behind" >&2
     return 1
   fi
   git init -q && git add -A && git -c user.name=check -c user.email=check@example.com commit -qm generated
   cargo xtask check
   cargo test --workspace -q
+  cargo deny check advisories licenses
   cargo xtask build --env preview --skip-check
   (cd e2e && npm ci --prefer-offline --no-audit --no-fund && npx playwright install chromium && npx playwright test)
   # Production refuses drafts, so fill them in as an owner would.
   sed -i.bak -e 's/Draft, //' -e '/<\/\?Draft/d' crates/app/src/lib.rs && rm crates/app/src/lib.rs.bak
   git -c user.name=check -c user.email=check@example.com commit -qam filled
   cargo xtask build --env production
+  # The service worker exists exactly when the project keeps working offline.
+  if { [ "$4" = true ] && [ ! -e dist/public/sw.js ]; } || { [ "$4" = false ] && [ -e dist/public/sw.js ]; }; then
+    echo "template-check: sw.js does not match include_pwa" >&2
+    return 1
+  fi
   cd "$root"
 }
 

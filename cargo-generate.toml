@@ -17,7 +17,7 @@ ignore = [
     "tools/template-check.sh",
 ]
 # Copied verbatim: GitHub `${{ }}` expressions and binaries break Liquid.
-exclude = [".github/**", "tools/**", "**/*.png", "**/*.ico", "**/*.woff2"]
+exclude = [".github/**", "tools/**", "**/*.png", "**/*.ico", "**/*.icns", "**/*.woff2"]
 
 [placeholders.brand_name]
 type = "string"
@@ -43,6 +43,21 @@ default = "islands"
 type = "bool"
 prompt = "Include the API Worker?"
 default = true
+
+[placeholders.include_pwa]
+type = "bool"
+prompt = "Keep working offline once visited (service worker and install)?"
+default = true
+
+[placeholders.include_desktop]
+type = "bool"
+prompt = "Also build a Windows, macOS and Linux app?"
+default = false
+
+[placeholders.include_mobile]
+type = "bool"
+prompt = "Also build an Android and iOS app?"
+default = false
 
 [placeholders.ecosystem]
 type = "bool"
