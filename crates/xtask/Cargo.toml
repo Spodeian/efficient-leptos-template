@@ -1,0 +1,19 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Build, check and deploy the site"
+publish = false
+
+[dependencies]
+app = { workspace = true, features = ["ssr"] }
+leptos = { workspace = true, features = ["ssr"] }
+shared = { workspace = true }
+spodeian-site = { workspace = true, features = ["build"] }
+spodeian-leptos-ui = { workspace = true, features = ["ssr"] }
+
+[lints]
+workspace = true

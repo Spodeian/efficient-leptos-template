@@ -1,87 +1,37 @@
 [template]
-cargo_generate_version = ">=0.18.0"
-# Not copied into generated projects.
+cargo_generate_version = ">=0.23.0"
+# Not copied into generated projects. The template's own licence and history stay here.
 ignore = [
     "target",
     "dist",
-    "crates/web/dist",
     ".wrangler",
-    "crates/api/build",
-    "e2e/node_modules",
-    "e2e/test-results",
-    "e2e/playwright-report",
-    "node_modules",
+    "build",
     "Cargo.lock",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
-    # CI that tests this template itself (runs cargo generate); meaningless in a generated project.
+    "TESTING.md",
+    "ARCHITECTURE.md",
+    "README.md",
+    "LICENSE.md",
+    # CI that tests the template itself.
     ".github/workflows/template.yml",
 ]
-# Copied verbatim: GitHub `${{ }}` expressions, `{{` in format! strings and binaries break Liquid.
-exclude = [
-    ".github/**",
-    "crates/shared/src/export.rs",
-    "**/*.png",
-    "**/*.ico",
-    "**/*.icns",
-    "**/*.woff2",
-]
+# Copied verbatim: GitHub `${{ }}` expressions and binaries break Liquid.
+exclude = [".github/**", "tools/**", "**/*.png", "**/*.ico", "**/*.woff2"]
 
-[placeholders.include_desktop]
-type = "bool"
-# false = pure serverless edge build: static SSR + WASM hydration only (no Tauri, CSR, Trunk or
-# mobile targets). This replaces the former efficient-leptos-edge-template.
-prompt = "Include the Tauri v2 desktop runner? (No = pure serverless edge site: static SSR + hydration only)"
-default = true
+[placeholders.brand_name]
+type = "string"
+prompt = "Business name, as visitors see it"
 
-# Tauri builds the mobile apps, so this is only asked when the desktop runner is included.
-[conditional.'include_desktop'.placeholders.include_mobile]
-type = "bool"
-prompt = "Include Android/iOS mobile support (build scripts, toolchain targets, CI check)?"
-default = true
+[placeholders.domain]
+type = "string"
+prompt = "Domain, without https://"
+regex = "^[a-z0-9.-]+\\.[a-z]{2,}$"
 
-[placeholders.include_pwa]
-type = "bool"
-prompt = "Include offline PWA service worker and manifest support?"
-default = true
+[placeholders.forbidden_term]
+type = "string"
+prompt = "A term that must never appear on the site"
+default = "lorem ipsum"
 
-[placeholders.include_cloudflare_pages]
-type = "bool"
-prompt = "Include Cloudflare Pages deployment configuration (wrangler.toml, _headers, deploy.sh)?"
-default = true
-
-# The API runs as the Cloudflare Worker, so it is only asked when that configuration is kept.
-[conditional.'include_cloudflare_pages'.placeholders.include_api]
-type = "bool"
-prompt = "Include the JSON API (crates/api: axum on the Cloudflare Worker, served under /api/*)?"
-default = true
-
-[conditional.'!include_desktop']
-ignore = [
-    "crates/desktop",
-    "crates/app/src/tauri_bridge.rs",
-    "crates/web/index.html",
-    "Trunk.toml",
-    ".github/workflows/desktop.yml",
-]
-
-# include_mobile is undefined when include_desktop is false; `||` stops before reading it.
-[conditional.'!include_desktop || !include_mobile']
-ignore = [
-    ".github/workflows/mobile.yml",
-    "crates/desktop/icons/ios",
-    "scripts/build-android.sh",
-    "scripts/build-android.ps1",
-    "scripts/build-ios.sh",
-    "scripts/build-ios.ps1",
-]
-
-[conditional.'!include_pwa']
-ignore = ["crates/web/public/sw.js", "crates/web/public/manifest.json"]
-
-[conditional.'!include_cloudflare_pages']
-ignore = ["wrangler.toml", "crates/web/public/_headers", "deploy.sh"]
-
-# include_api is undefined when include_cloudflare_pages is false; `||` stops before reading it.
-[conditional.'!include_cloudflare_pages || !include_api']
-ignore = ["crates/api"]
+[hooks]
+post = ["generated.rhai"]

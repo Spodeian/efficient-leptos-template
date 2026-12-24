@@ -1,0 +1,9 @@
+{
+  "name": "{{brand_name}}",
+  "short_name": "{{brand_name}}",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#1b365d",
+  "background_color": "#ffffff",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

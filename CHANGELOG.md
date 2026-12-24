@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** the template now generates a site on the Spodeian site kit (core v6.0.1, Leptos islands, `cargo xtask`), with `brand_name`, `domain` and `forbidden_term` prompts. A generated project gets its own `LICENSE`, not the template's.
+
+### Removed
+- **Breaking:** the demo app and its browser tests, the desktop, mobile, PWA, Cloudflare and API prompts. Desktop, mobile and PWA options return before this is merged.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added
