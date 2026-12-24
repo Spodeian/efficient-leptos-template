@@ -48,7 +48,10 @@ jobs:
         if: steps.ready.outputs.deploy
         run: |
           if [ -f scripts/build.sh ]; then
-            bash scripts/build.sh production && wrangler deploy
+            bash scripts/build.sh production
+            # The Worker must not be uploaded before the tables it reads.
+            if [ -d migrations ]; then wrangler d1 migrations apply DB --remote; fi
+            wrangler deploy
           else
             cargo xtask deploy --env production
           fi

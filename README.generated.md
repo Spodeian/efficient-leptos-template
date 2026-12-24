@@ -37,7 +37,16 @@ Replace every `<Draft>` with real copy before a production build.
 1. `wrangler d1 create` and `wrangler r2 bucket create` for each environment, then put the ids in `wrangler.toml`.
 2. Make a Turnstile widget, put its site key in `crates/app/src/accounts.rs` and its secret in the Worker (`wrangler secret put TURNSTILE_SECRET`).
 3. Set each environment's `ORIGIN` to the address it is served at: passkeys only work there.
-4. Emailed links need a `send_email` binding named `EMAIL` in production.
+4. Emailed links need a `send_email` binding named `EMAIL` in production.{% if include_xtask == false %}
+
+Apply the migrations before each deploy that adds one, preview first. A push to `main` does the
+production one itself.
+
+```bash
+wrangler d1 migrations apply DB --local --env preview     # for `wrangler dev`
+bash scripts/build.sh preview && wrangler d1 migrations apply DB --remote --env preview && wrangler deploy --env preview
+bash scripts/build.sh production && wrangler d1 migrations apply DB --remote && wrangler deploy
+```{% endif %}
 
 Public profiles are published at `/u/<name>` by `POST /api/v1/me/profile`; the kit has no form for it yet. The moderation routes under `/api/v1/admin/` take the `OUTBOX_TOKEN` secret as a bearer token.
 {% endif %}{% if include_desktop or include_mobile %}
