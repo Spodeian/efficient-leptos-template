@@ -4,6 +4,8 @@
 all-features = true
 
 [licenses]
+# Every crate here is the project's own and unpublished.
+private = { ignore = true }
 version = 2
 confidence-threshold = 0.8
 allow = [

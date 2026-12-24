@@ -1,4 +1,5 @@
 //! Cloudflare Workers entry point wiring `spodeian_site::server` into the site.
+// no-cover-file: only runs inside a Worker; the routing it wires is tested in tests/
 
 use spodeian_site::server::{
     ApiMode, ByMode, CloudflareMailer, CloudflareRateLimit, CloudflareTurnstile, KvOutbox,

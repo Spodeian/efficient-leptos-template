@@ -18,5 +18,10 @@ spodeian-site = { workspace = true, features = ["server"] }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = { workspace = true }
 
+[dev-dependencies]
+futures = { workspace = true, features = ["executor"] }
+http = { workspace = true }
+serde_json = { workspace = true }
+
 [lints]
 workspace = true
