@@ -5,6 +5,10 @@ if variable::get("include_accounts") {
     if client == "csr" {
         throw "include_accounts needs a site: client = islands, hydrate or none";
     }
+    // The app has no server of its own, so its relative `/api` calls would all fail.
+    if variable::get("include_desktop") || variable::get("include_mobile") {
+        throw "include_accounts cannot be used with include_desktop or include_mobile: the app has no server to sign in to";
+    }
     variable::set("include_api", true);
 }
 let surfaces = variable::get("egui_surfaces");
