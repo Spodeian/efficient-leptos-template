@@ -1,9 +1,9 @@
-# Cargo Configuration for Leptos Serverless & Desktop Template
+# Cargo Configuration for Leptos Serverless & Mobile-Ready WebAssembly
 
 [target.wasm32-unknown-unknown]
 rustflags = [
-    # 1. Standardized hardware-accelerated instructions (LLVM-level emission)
-    "-C", "target-feature=+simd128,+bulk-memory,+mutable-globals,+nontrapping-fptoint,+sign-ext,+reference-types,+multivalue",
+    # 1. Broadest Mobile & Desktop Compatibility (strip incompatible simd128, multivalue, reference-types)
+    "-C", "target-feature=+bulk-memory,+mutable-globals,+nontrapping-fptoint,+sign-ext",
 
     # 2. WASM Stack Size Allocation (2MB headroom for complex layouts & virtual DOM)
     "-C", "link-arg=-zstack-size=2097152",
@@ -16,3 +16,10 @@ runner = "wasm-bindgen-test-runner"
 [target.x86_64-pc-windows-msvc]
 linker = "rust-lld.exe"
 
+
+[alias]
+xtask = "run -p xtask --"
+
+# cargo-leptos names the file `web.wasm`; this tells the renderer, which it does not build.
+[env]
+LEPTOS_OUTPUT_NAME = "web"

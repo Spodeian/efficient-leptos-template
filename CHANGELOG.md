@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Generated projects get their own `CHANGELOG.md`, `ARCHITECTURE.md` and `repository`.
+- `include_pwa`, `include_desktop` and `include_mobile` prompts. The desktop and mobile app is `crates/native`, a Tauri window over the built site.
+- `client` prompt: `islands`, `hydrate`, `none` (a site) or `csr` (a browser-only app), and `include_api` and `ecosystem` prompts.
+- End-to-end tests in every generated project (`e2e/`), and `tools/template-check.sh`, which checks, builds and browses a project for each set of options.
+
+### Changed
+- **Breaking:** the template now generates a project on the Spodeian site kit (core v6.0.1, `cargo xtask`), with `brand_name`, `domain` and `forbidden_term` prompts. A generated project gets its own `LICENSE`, not the template's.
+- **Breaking:** the deploy workflow publishes to Cloudflare Workers only, from `main`.
+
+### Removed
+- **Breaking:** the demo app and its browser tests, the `include_cloudflare_pages` prompt and GitHub Pages deployment.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

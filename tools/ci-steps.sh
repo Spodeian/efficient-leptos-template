@@ -1,31 +1,6 @@
 # This repo's checks. Sourced by tools/local-ci.sh, which explains `step`, `fresh`, `slow`,
 # `skip`, `gap` and `missing`. GitHub Actions repeats them on `main` (.github/workflows).
 
-template_e2e() {
-  local status=0
-  bash scripts/build-web.sh || return 1
-  if [ -f wrangler.toml ]; then
-    cp wrangler.toml "$LOG/wrangler.toml.orig"
-    sed -i "s/{{project-name}}/e2e-check/" wrangler.toml
-  fi
-  (
-    cd e2e || exit 1
-    # Reinstall only when the lockfile changed since the last install (hash kept in node_modules).
-    lock_hash=$(git hash-object package-lock.json)
-    if [ ! -d node_modules ] || [ "$(cat node_modules/.lock-hash 2>/dev/null)" != "$lock_hash" ]; then
-      npm ci && echo "$lock_hash" >node_modules/.lock-hash || exit 1
-    fi
-    # `playwright install` is itself a no-op for an installed browser, but it costs a node start;
-    # the marker ties it to the lockfile, since the Playwright version decides the browser build.
-    if [ ! -f node_modules/.browser-hash ] || [ "$(cat node_modules/.browser-hash)" != "$lock_hash" ]; then
-      npx playwright install chromium && echo "$lock_hash" >node_modules/.browser-hash || exit 1
-    fi
-    npx playwright test
-  ) || status=1
-  if [ -f wrangler.toml ]; then cp "$LOG/wrangler.toml.orig" wrangler.toml; fi
-  return $status
-}
-# desktop.yml, mobile.yml and template.yml (project generation) are left to GitHub Actions on main.
 # The version-bump check compares a release PR with main; GitHub Actions does it there.
 fresh "licences and advisories" cargo deny --all-features check licenses advisories
 step "fmt" cargo fmt --all -- --check
@@ -38,17 +13,19 @@ no_big_files() {
   return $big
 }
 step "no tracked file over 2 MB" no_big_files
-step "clippy ssr" cargo clippy -p shared -p app -p ssg --all-targets --features app/ssr -- -D warnings
-step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,web/hydrate -- -D warnings
-if [ -f crates/api/Cargo.toml ]; then
+# `xtask check` lints each mode from the project's settings, which the template has yet to fill in.
+if [ -f cargo-generate.toml ]; then
+  step "clippy ssr" cargo clippy -p shared -p app -p xtask --all-targets --features app/ssr -- -D warnings
+  step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,web/hydrate -- -D warnings
   step "clippy api" cargo clippy -p api --all-targets -- -D warnings
   step "clippy api wasm32" cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
+else
+  step "content checks and clippy" cargo xtask check
 fi
 slow step "docs" cargo doc --no-deps -p shared -p app --features app/ssr
-# desktop needs the system toolchain, so it is left to GitHub Actions.
 test_pkgs=()
-for p in api app shared web ssg; do
-  if in_scope "$p" && { [ "$p" != api ] || [ -f crates/api/Cargo.toml ]; }; then test_pkgs+=(-p "$p"); fi
+for p in api app shared web xtask; do
+  if [ -d "crates/$p" ] && in_scope "$p"; then test_pkgs+=(-p "$p"); fi
 done
 if [ ${#test_pkgs[@]} -gt 0 ]; then
   _all_pkgs=("${PKGS[@]}")
@@ -58,16 +35,28 @@ if [ ${#test_pkgs[@]} -gt 0 ]; then
   step "tests" run_tests --profile ci ${features[@]+"${features[@]}"}
   PKGS=("${_all_pkgs[@]}")
 else
-  skip "tests" "only desktop changed"
+  skip "tests" "no crate in scope"
 fi
-if [ -n "${CHROMEDRIVER:-}" ]; then
-  slow step "wasm browser tests" env CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
-    WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p web --features hydrate --tests --target wasm32-unknown-unknown
+# The template generates and checks a project per option set; a project checks itself.
+site() {
+  cargo xtask build --env preview --skip-check &&
+    (cd e2e && npm ci --prefer-offline --no-audit --no-fund && npx playwright install chromium && npx playwright test)
+}
+# A project needs only the tools of what it was generated with; the template needs them all.
+needs="wrangler npx"
+if [ -f cargo-generate.toml ]; then
+  run=(bash tools/template-check.sh)
+  needs+=" cargo-generate cargo-leptos trunk wasm-bindgen worker-build"
 else
-  slow gap "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
+  run=(site)
+  [ ! -f crates/web/src/lib.rs ] || needs+=" cargo-leptos wasm-bindgen"
+  [ ! -f Trunk.toml ] || needs+=" trunk"
+  [ ! -d crates/api ] || needs+=" worker-build"
 fi
-if command -v cargo-leptos >/dev/null && command -v npx >/dev/null; then
-  slow step "e2e" template_e2e
+have=1
+for tool in $needs; do command -v "$tool" >/dev/null || have=0; done
+if [ $have = 1 ]; then
+  slow step "site build and e2e" "${run[@]}"
 else
-  slow missing "e2e" "cargo-leptos npx"
+  slow missing "site build and e2e" "$needs"
 fi

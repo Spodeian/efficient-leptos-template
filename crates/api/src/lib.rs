@@ -1,124 +1,79 @@
-//! JSON API for the site, served under `/api/*` by the Cloudflare Worker.
-//!
-//! The routes are a plain [`axum::Router`], so they run and are tested natively
-//! (`tests/api_tests.rs`); only `worker.rs` touches the Workers runtime. Static pages never
-//! reach this code: `wrangler.toml` serves `target/site` first and runs the Worker only for
-//! `/api/*`.
+//! The Worker API, built on `spodeian_site::server`.
 #![warn(missing_docs)]
 
-use axum::{
-    Json, Router,
-    extract::{DefaultBodyLimit, State, rejection::JsonRejection},
-    http::{HeaderValue, StatusCode, header},
-    response::{IntoResponse, Response},
-    routing::{get, post},
-};
-use shared::{
-    ItemCollection,
-    api::{HealthResponse, ItemSummary, MAX_BODY_BYTES, Problem, validate_collection},
+use std::rc::Rc;
+
+use shared::{CONTACT_EMAIL, ENQUIRY_FROM, SITE};
+use spodeian_site::server::{
+    ApiMode, EnquiryConfig, Mailer, Outbox, RateLimit, Router, Turnstile, enquiry, has_bearer,
+    outbox,
 };
 
 #[cfg(target_arch = "wasm32")]
 mod worker;
 
-/// Settings the router needs from its host (the Worker environment, or a test).
-#[derive(Debug, Clone)]
-pub struct ApiConfig {
-    /// Deployment environment reported by `/api/health`.
-    pub environment: String,
-}
-
-/// Builds the API router. Every route lives under `/api`.
-pub fn router(config: ApiConfig) -> Router {
-    let api = Router::new()
-        .route("/health", get(health))
-        .route("/items/summary", post(summarize))
-        .fallback(not_found)
-        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES));
-    Router::new()
-        .nest("/api", api)
-        .fallback(not_found)
-        .layer(axum::middleware::map_response(api_headers))
-        .with_state(config)
-}
-
-async fn health(State(config): State<ApiConfig>) -> Json<HealthResponse> {
-    Json(HealthResponse {
-        status: "ok".into(),
-        version: env!("CARGO_PKG_VERSION").into(),
-        environment: config.environment,
-    })
-}
-
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SummaryRequest {
-    items: Vec<shared::Item>,
-}
-
-async fn summarize(
-    body: Result<Json<SummaryRequest>, JsonRejection>,
-) -> Result<Json<ItemSummary>, ApiError> {
-    let Json(req) = body?;
-    let collection = ItemCollection { items: req.items };
-    validate_collection(&collection).map_err(ApiError::Invalid)?;
-    Ok(Json(ItemSummary::from(&collection)))
-}
-
-async fn not_found() -> ApiError {
-    ApiError::NotFound
-}
-
-/// API responses are per-request data: never cache them, never let browsers sniff them.
-async fn api_headers(mut response: Response) -> Response {
-    let headers = response.headers_mut();
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    headers.insert(
-        header::X_CONTENT_TYPE_OPTIONS,
-        HeaderValue::from_static("nosniff"),
-    );
-    response
-}
-
-/// Every error the API returns, rendered as `application/problem+json`.
-#[derive(Debug)]
-pub enum ApiError {
-    /// The body was not valid JSON for the endpoint, or was too large.
-    BadRequest(JsonRejection),
-    /// The body parsed but broke a validation rule.
-    Invalid(String),
-    /// No route matched.
-    NotFound,
-}
-
-impl From<JsonRejection> for ApiError {
-    fn from(rejection: JsonRejection) -> Self {
-        Self::BadRequest(rejection)
+/// Builds [`EnquiryConfig`] from optional `ENQUIRY_FROM` / `ENQUIRY_TO` overrides.
+#[must_use]
+pub fn enquiry_config(from: Option<String>, to: Option<String>) -> EnquiryConfig {
+    let non_empty = |v: Option<String>, fallback: &str| {
+        v.map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| fallback.to_string())
+    };
+    EnquiryConfig {
+        brand: SITE.brand.name.to_string(),
+        from: non_empty(from, ENQUIRY_FROM),
+        to: non_empty(to, CONTACT_EMAIL),
     }
 }
 
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        let (status, detail) = match self {
-            // The rejection already knows the right status (400, 413, 415, 422).
-            Self::BadRequest(rejection) => (rejection.status(), rejection.body_text()),
-            Self::Invalid(reason) => (StatusCode::UNPROCESSABLE_ENTITY, reason),
-            Self::NotFound => (
-                StatusCode::NOT_FOUND,
-                "no API route matches this path".into(),
-            ),
-        };
-        let problem = Problem {
-            kind: "about:blank".into(),
-            title: status.canonical_reason().unwrap_or("Error").into(),
-            status: status.as_u16(),
-            detail,
-        };
-        let mut response = (status, Json(problem)).into_response();
-        response.headers_mut().insert(
-            header::CONTENT_TYPE,
-            HeaderValue::from_static("application/problem+json"),
-        );
-        response
+/// Builds the [`Router`] from `SITE.api` with the caller's effect implementations.
+#[must_use]
+pub fn build_router<M, T, O, L>(
+    mode: ApiMode,
+    config: EnquiryConfig,
+    mailer: Option<M>,
+    turnstile: Option<T>,
+    outbox_store: Option<O>,
+    limiter: Option<L>,
+    admin_token: Option<String>,
+) -> Router
+where
+    M: Mailer + 'static,
+    T: Turnstile + 'static,
+    O: Outbox + 'static,
+    L: RateLimit + 'static,
+{
+    let config = Rc::new(config);
+    let mailer = mailer.map(Rc::new);
+    let turnstile = turnstile.map(Rc::new);
+    let outbox_store = outbox_store.map(Rc::new);
+
+    let mut router = Router::new(&SITE, mode)
+        .on("enquiry", {
+            let config = Rc::clone(&config);
+            let mailer = mailer.clone();
+            let turnstile = turnstile.clone();
+            move |req| {
+                let config = Rc::clone(&config);
+                let mailer = mailer.clone();
+                let turnstile = turnstile.clone();
+                async move { enquiry(req, &config, mailer.as_deref(), turnstile.as_deref()).await }
+            }
+        })
+        .on("outbox", {
+            let outbox_store = outbox_store.clone();
+            move |_| {
+                let outbox_store = outbox_store.clone();
+                async move { outbox(outbox_store.as_deref()).await }
+            }
+        });
+
+    if let Some(limiter) = limiter {
+        router = router.rate_limit(limiter);
     }
+    if let Some(token) = admin_token.filter(|t| !t.is_empty()) {
+        router = router.admin(move |req| has_bearer(req, &token));
+    }
+    router
 }

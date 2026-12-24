@@ -4,120 +4,62 @@ members = ["crates/*"]
 
 # Shared metadata for all workspace packages
 [workspace.package]
-# Release version of the template as a whole (README, tags). Each crate inherits it via
-# `version.workspace = true`, and Tauri reads it from crates/desktop/Cargo.toml.
-version = "0.4.0"
-authors = ["Liam <spodeian@proton.me>"]
+version = "0.1.0"
+authors = ["{{authors}}"]
 edition = "2024"
-license = "PolyForm-Noncommercial-1.0.0"
+license = "Proprietary"
 readme = "README.md"
-description = "Modern, modular Serverless (WASM/Cloudflare Pages/PWA) & Native Desktop template built with Rust and Leptos"
+description = "A Leptos project on the Spodeian site kit"
 repository = "https://github.com/Spodeian/{{project-name}}"
 
 [workspace.dependencies]
-# Leptos is lightly maintained since May 2026 and 0.9 will break APIs: pin exact versions.
+spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.0" }
 leptos = { version = "=0.8.23", default-features = false }
-leptos_router = { version = "=0.8.17", default-features = false }
 leptos_meta = { version = "=0.8.7", default-features = false }
-# Default features are required: static route generation is compiled out without them.
-leptos_axum = { version = "=0.8.10" }
-# API Worker (crates/api). No default features: Tokio and hyper do not run on Workers.
-axum = { version = "0.8", default-features = false, features = ["json"] }
-worker = { version = "0.9", features = ["http", "axum"] }
-tower-service = "0.3"
-tower = { version = "0.5", features = ["util"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1.0"
-thiserror = "2.0"
+serde_json = "1"
+futures = "0.3"
+http = "1"
+worker = { version = "0.9", features = ["http"] }
+# {% if include_desktop or include_mobile %}
+tauri = "2"
+tauri-build = "2"
+tauri-plugin-opener = "2"
 tracing = "0.1"
+spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
+# {% endif %}
 
 wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = [
-    "Document",
-    "Window",
-    "Element",
-    "HtmlElement",
-    "Node",
-    "NodeList",
-    "HtmlInputElement",
-    "HtmlTextAreaElement",
-    "HtmlSelectElement",
-    "Storage",
-    "Blob",
-    "BlobPropertyBag",
-    "Url",
-    "HtmlAnchorElement",
-    "HtmlDocument",
-    "Location",
-    "Navigator",
-    "Clipboard",
-    "KeyboardEvent",
-    "History",
-    "Event",
-    "EventTarget",
-] }
-js-sys = "0.3"
 console_error_panic_hook = "0.1"
-bson = "2"
-# Keep in step with spodeian-core so builds carry one copy (Dependabot ignores it).
-base64 = "0.22"
-sha2 = "0.10"
 shared = { path = "crates/shared" }
 app = { path = "crates/app" }
-# {% if include_desktop %}
-tauri = { version = "2", features = ["config-toml"] }
-tauri-build = { version = "2", features = ["config-toml"] }
+spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^0.4.0" }
+spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^0.4.0" }
+
+[workspace.metadata.spodeian]
+client = "{{client}}"
+# {% if include_api %}
+worker = true
 # {% endif %}
-spodeian-cache = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^3.0.0" }
-spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^0.3.0" }
-spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^0.4.0" }
-criterion = "0.5"
-proptest = "1"
-pollster = "1.0"
-wasm-bindgen-test = "0.3"
+# {% if include_pwa %}
+pwa = true
+# {% endif %}
 
-
-
-# Web release: cargo-leptos builds `web` with `hydrate` (WebAssembly) and `ssg` with
-# `ssr`; running `ssg` then writes the pre-rendered pages. See README.
+# {% if client == "islands" or client == "hydrate" %}
 [[workspace.metadata.leptos]]
 name = "web"
 output-name = "web"
-bin-package = "ssg"
-bin-features = ["ssr"]
-bin-default-features = false
+bin-package = "xtask"
 lib-package = "web"
 lib-features = ["hydrate"]
 lib-default-features = false
 site-root = "target/site"
 site-pkg-dir = "pkg"
-style-file = "crates/web/style.scss"
-assets-dir = "crates/web/public"
-# Content-hashed bundle names, so `_headers` can cache them as immutable.
-hash-files = true
-# wasm-opt must accept every WebAssembly feature enabled in .cargo/config.toml.
-wasm-opt-features = [
-    "-Oz",
-    "--enable-simd",
-    "--enable-bulk-memory",
-    "--enable-mutable-globals",
-    "--enable-nontrapping-float-to-int",
-    "--enable-sign-ext",
-    "--enable-reference-types",
-    "--enable-multivalue",
-    "--strip-debug",
-    "--strip-producers",
-]
+# {% endif %}
 
-# Lint policy shared by every crate (`[lints] workspace = true`).
 [workspace.lints.rust]
 unsafe_code = "deny"
+# Set by `xtask` for `SITE_ENV=production`, where `<Draft>` does not compile.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(spodeian_production)"] }
 
 [workspace.lints.clippy]
 unwrap_used = "warn"
@@ -129,8 +71,6 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "abort"
-# Not `strip = true`: that removes the `target_features` section wasm-bindgen reads to
-# detect enabled WebAssembly features. wasm-opt strips names and producers instead.
 strip = "debuginfo"
 overflow-checks = false
 incremental = false
@@ -161,19 +101,9 @@ codegen-units = 256
 # Enough for line numbers in backtraces. tools/local-ci.sh uses the same setting.
 debug = "line-tables-only"
 
-[profile.dev.package."*"]
-opt-level = 1
+[profile.test]
+debug = "line-tables-only"
 
 [profile.dev.build-override]
 opt-level = 2
 overflow-checks = false
-
-[profile.test]
-# Aligned with dev so cargo test and dev builds share compiled dependencies;
-# dependencies still build at opt-level = 1 so property tests stay fast.
-opt-level = 0
-lto = "off"
-debug = "line-tables-only"
-
-[profile.test.package."*"]
-opt-level = 1

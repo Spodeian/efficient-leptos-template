@@ -1,4 +1,4 @@
-name: Continuous Integration & Test Suite
+name: CI
 
 # A second check on `main` only; `dev` is checked with tools/local-ci.sh.
 on:
@@ -17,12 +17,13 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  licenses:
-    name: Dependency Licenses
+  checks:
+    name: Checks, site build and end-to-end tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
+        with:
+          fetch-depth: 0
       - name: Configure Private Git Auth (Optional)
         env:
           SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
@@ -31,17 +32,31 @@ jobs:
             echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
             git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
-
-      - name: Install Rust Toolchain
-        uses: dtolnay/rust-toolchain@1.98.1
-
-      - name: Install cargo-deny
-        uses: taiki-e/install-action@v2
+      - uses: dtolnay/rust-toolchain@1.98.1
         with:
-          tool: cargo-deny
-
-      - name: Check dependency licenses
-        run: cargo deny --all-features check licenses advisories
+          components: rustfmt, clippy, llvm-tools-preview
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/web-tools
+      # The desktop and mobile app compiles against these (the template checks generate one).
+      - name: Install Linux Tauri dependencies
+        run: |
+          if [ -d crates/native ] || [ -d options/native ]; then
+            sudo apt-get update
+            sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+          fi
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,cargo-nextest,cargo-llvm-cov,cargo-generate,leptosfmt
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      # The same checks as before a merge into dev (tools/ci-steps.sh). Runners have less free
+      # disk than local-ci asks for on a developer's machine.
+      - name: Run tools/local-ci.sh
+        env:
+          LOCAL_CI_FREE_KB: "99999999"
+        run: bash tools/local-ci.sh
 
   version-bump-check:
     name: Enforce Version Bump on Main PR
@@ -149,206 +164,3 @@ jobs:
               sys.exit(1)
 
           print(f"✅ Version bump validated successfully: {base_ver} -> {curr_ver}")
-
-  lint-and-format:
-    name: Lint & Format
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
-      - uses: dtolnay/rust-toolchain@1.98.1
-        with:
-          components: rustfmt, clippy
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - name: Check Formatting (Rustfmt)
-        run: cargo fmt --all -- --check
-      - name: Install Leptosfmt
-        uses: taiki-e/install-action@v2
-        with:
-          tool: leptosfmt
-      - name: Check Leptos Formatting (Leptosfmt)
-        run: leptosfmt --check crates
-      - name: Reject Tracked Large Binaries (> 2 MB)
-        shell: python
-        run: |
-          import os, subprocess, sys
-          limit = 2 * 1024 * 1024
-          files = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
-          oversized = []
-          for f in files:
-              if not f:
-                  continue
-              path = f.decode("utf-8", errors="replace")
-              if os.path.isfile(path) and os.path.getsize(path) > limit:
-                  oversized.append((path, os.path.getsize(path)))
-          if oversized:
-              for path, size in oversized:
-                  print(f"::error::Tracked file '{path}' exceeds 2 MB ({size} bytes).")
-              sys.exit(1)
-      # Lint each rendering mode separately: enabling ssr, hydrate and csr together
-      # (--all-features) is not a build anyone ships, and hides browser-only code.
-      - name: Clippy (server rendering, native)
-        run: cargo clippy -p shared -p app -p ssg --all-targets --features app/ssr -- -D warnings
-      - name: Clippy (hydration, wasm32)
-        run: cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,web/hydrate -- -D warnings
-      - name: Clippy (API Worker, native and wasm32)
-        if: hashFiles('crates/api/Cargo.toml') != ''
-        run: |
-          cargo clippy -p api --all-targets -- -D warnings
-          cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
-      - name: Check Rustdoc & Examples / Benches
-        env:
-          RUSTDOCFLAGS: "-D warnings"
-        run: |
-          cargo doc --no-deps -p shared -p app --features app/ssr
-          cargo check -p shared --examples --benches
-
-  test-native:
-    name: Native Tests & Coverage
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
-      - uses: dtolnay/rust-toolchain@1.98.1
-        with:
-          components: llvm-tools-preview
-      - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@nextest
-      - uses: taiki-e/install-action@cargo-llvm-cov
-
-      - name: Measure Code Coverage (Discovery & Diagnostic)
-        id: coverage
-        run: |
-          cargo llvm-cov nextest --workspace --exclude desktop --features app/ssr --lcov --output-path lcov.info
-          cargo llvm-cov report --html --output-dir target/llvm-cov/html
-          echo "### 📊 Test Coverage Summary" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cargo llvm-cov report --summary-only >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-
-      - name: Upload HTML Coverage Report Artifact (Free)
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-report
-          path: target/llvm-cov/html
-          retention-days: 14
-
-  test-wasm:
-    name: WASM Browser Tests (${{ matrix.browser }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chrome, firefox]
-    steps:
-      - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
-      - uses: dtolnay/rust-toolchain@1.98.1
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Read the wasm-bindgen version from Cargo.lock
-        id: wb
-        run: echo "version=$(cargo pkgid --quiet wasm-bindgen | sed 's/.*[@#]//')" >> "$GITHUB_OUTPUT"
-      - name: Install the wasm-bindgen test runner
-        uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-bindgen@${{ steps.wb.outputs.version }}
-
-      - name: Run WebAssembly Browser Tests
-        shell: bash
-        env:
-          WASM_BINDGEN_TEST_TIMEOUT: "60"
-        run: |
-          if [ "${{ matrix.browser }}" = "chrome" ]; then
-            export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
-          else
-            export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
-          fi
-          cargo test -p web --features hydrate --tests --target wasm32-unknown-unknown
-
-  build-web:
-    name: Build Pre-rendered Web Release
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
-      - uses: dtolnay/rust-toolchain@1.98.1
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - name: Cache Build Tools
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/bin/cargo-leptos
-            ~/.cargo/bin/wasm-bindgen
-            ~/.cache/cargo-leptos
-          key: ${{ runner.os }}-web-tools-${{ hashFiles('scripts/build-web.sh', 'Cargo.lock') }}
-      - name: Build
-        run: bash scripts/build-web.sh
-      - name: Check the pages contain their content without JavaScript
-        run: |
-          grep -q "Total Items" target/site/index.html
-          grep -q "<title>Analytics |" target/site/analytics.html
-          grep -q "<title>About |" target/site/about.html
-          grep -q "Page not found" target/site/404.html
-          grep -q "application/ld+json" target/site/index.html
-          test -s target/site/sitemap.xml
-          test -s target/site/robots.txt
-          ! grep -q 'nonce=' target/site/index.html
-      # End-to-end: a real browser against the built site (and API, when present), served by
-      # wrangler dev exactly as production serves it. See TESTING.md.
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: e2e/package-lock.json
-      - name: Install end-to-end test dependencies
-        working-directory: e2e
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-      - name: Run end-to-end tests
-        working-directory: e2e
-        run: |
-          # wrangler validates the Worker name; the template repo still has the placeholder.
-          if [ -f ../wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" ../wrangler.toml; fi
-          npx playwright test
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: e2e/playwright-report
-          retention-days: 14

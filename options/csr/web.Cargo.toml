@@ -1,0 +1,17 @@
+[package]
+name = "web"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Runs the app in the browser"
+publish = false
+
+[dependencies]
+app = { workspace = true, features = ["csr"] }
+leptos = { workspace = true, features = ["csr"] }
+console_error_panic_hook = { workspace = true }
+
+[lints]
+workspace = true

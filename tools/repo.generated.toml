@@ -1,0 +1,11 @@
+# This repo's settings (ecosystem plan §18.8). Classes decide what changed lines need (§18.2):
+# the longest matching path wins, and anything not listed is standard.
+kind = "site"
+live_client_site = false
+coverage = 0 # total line coverage; raise it as tests are added
+
+[classes]
+critical = ["crates/api/"] # enquiries
+standard = []
+surface = ["crates/app/", "crates/web/", "crates/xtask/"]
+experiment = []

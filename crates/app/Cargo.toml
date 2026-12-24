@@ -5,43 +5,36 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Universal Leptos UI application, components, state management, and views"
+description = "Pages and layout"
 publish = false
 
 [dependencies]
 leptos = { workspace = true }
-leptos_router = { workspace = true }
 leptos_meta = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
 shared = { workspace = true }
-base64 = { workspace = true }
-tracing = { workspace = true }
-thiserror = { workspace = true }
-web-sys = { workspace = true }
-spodeian-cache = { workspace = true }
-spodeian-tokens = { workspace = true }
-spodeian-web-utils = { workspace = true }
-spodeian-telemetry = { workspace = true }
-spodeian-persist = { workspace = true }
-spodeian-leptos-ui = { workspace = true, features = ["telemetry"] }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = { workspace = true }
-js-sys = { workspace = true }
+spodeian-site = { workspace = true }
+spodeian-leptos-ui = { workspace = true, features = ["site"] }
 
 # Exactly one rendering mode per build; there is deliberately no default.
-# ssr: server/static rendering (ssg binary) · hydrate: web release · csr: desktop (Trunk)
 [features]
-ssr = ["leptos/ssr", "leptos_router/ssr", "leptos_meta/ssr"]
-hydrate = ["leptos/hydrate", "spodeian-web-utils/web"]
-# {% if include_desktop %}
-csr = ["leptos/csr", "spodeian-web-utils/web"]
+ssr = [
+    "leptos/ssr",
+    "leptos_meta/ssr",
+    "spodeian-leptos-ui/ssr",
+    # {% if client == "islands" %}
+    "leptos/islands",
+    # {% endif %}
+]
+hydrate = [
+    "leptos/hydrate",
+    "spodeian-leptos-ui/hydrate",
+    # {% if client == "islands" %}
+    "leptos/islands",
+    # {% endif %}
+]
+# {% if client == "csr" %}
+csr = ["leptos/csr", "spodeian-leptos-ui/csr"]
 # {% endif %}
-
-
-[dev-dependencies]
-pollster = { workspace = true }
 
 [lints]
 workspace = true
