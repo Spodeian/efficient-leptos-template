@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Generated projects get the shared workspace lints of `spodeian-core`.
 - Generated projects get their own `CHANGELOG.md`, `ARCHITECTURE.md` and `repository`.
 - `include_xtask` prompt, off by default: without it a project builds with Trunk, `wasm-bindgen` and Wrangler through `scripts/build.sh`, and has no `xtask` crate.
 - `include_accounts` prompt: passkey and emailed-link sign-in, an account menu, public profile pages and their moderation routes (D1 and R2). Needs a site without a desktop or mobile app, and turns the API on.
