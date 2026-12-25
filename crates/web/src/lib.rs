@@ -1,5 +1,7 @@
 //! Hydrates the islands of a pre-rendered page.
 
+#![warn(missing_docs)]
+
 /// Called by Leptos's island loader before it walks the page.
 #[cfg(feature = "hydrate")]
 #[wasm_bindgen::prelude::wasm_bindgen]
