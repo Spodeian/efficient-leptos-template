@@ -14,7 +14,7 @@ expected_files() {
     e2e/package.json e2e/package-lock.json e2e/playwright.config.ts e2e/tests/site.spec.ts \
     public/{_headers,favicon.svg,kit.css,site.css} \
     tools/{ci-steps,coverage,local-ci,merge,release,template-update,test-pre-push}.sh \
-    tools/{deny-baseline.toml,repo.toml,shared.sums,wasm-clippy/clippy.toml}
+    tools/{deny-baseline.toml,repo.toml,shared.sums,tool-versions,wasm-clippy/clippy.toml}
   if [ "$client" = csr ]; then
     printf '%s\n' Trunk.toml crates/web/Cargo.toml crates/web/index.html crates/web/src/main.rs
   elif [ "$client" != none ]; then

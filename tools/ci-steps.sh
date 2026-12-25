@@ -2,6 +2,18 @@
 # `skip`, `gap` and `missing`. GitHub Actions repeats them on `main` (.github/workflows).
 
 # The version-bump check compares a release PR with main; GitHub Actions does it there.
+# The versions CI installs (tools/tool-versions). A different one here is only a note: this
+# machine's tools are yours.
+tool_versions() {
+  local tool want have
+  while read -r tool want; do
+    command -v "$tool" >/dev/null || continue
+    have=$("$tool" --version 2>/dev/null | head -n 1)
+    grep -qwF "${want%$'\r'}" <<<"$have" || echo "note: CI uses $tool ${want%$'\r'}, this machine has: $have"
+  done <tools/tool-versions
+}
+[ ! -f tools/tool-versions ] || tool_versions
+
 fresh "licences and advisories" cargo deny --all-features check licenses advisories
 step "fmt" cargo fmt --all -- --check
 if command -v leptosfmt >/dev/null; then step "leptosfmt" leptosfmt --check crates; else missing "leptosfmt" leptosfmt; fi

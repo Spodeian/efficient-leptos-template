@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- CI reads its pinned tool versions from `tools/tool-versions`, and `tools/local-ci.sh` notes when
+  this machine has another.
+
 ### Added
 - `.template.toml` and `tools/template-update.sh`: a generated project can replay later template changes into itself, with or without `include_xtask`.
 - Generated projects get the shared workspace lints of `spodeian-core`.
