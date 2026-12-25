@@ -43,7 +43,7 @@ By default a project builds with the standard tools: Trunk for what runs wholly 
   `doctor` (so `public/kit.css` cannot be regenerated after a brand colour changes).
 
 Replace every `<Draft>` in `crates/app` before a production build. Each generated project has its own
-`LICENSE`. The template itself is under `LICENSE.md`. See [ARCHITECTURE.md](ARCHITECTURE.md) and
+`LICENSE`. The template itself is under `LICENSE-MIT` or `LICENSE-APACHE`, at your option. See [ARCHITECTURE.md](ARCHITECTURE.md) and
 [TESTING.md](TESTING.md).
 
 ## Template updates

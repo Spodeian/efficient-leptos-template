@@ -14,7 +14,7 @@ tool_versions() {
 }
 [ ! -f tools/tool-versions ] || tool_versions
 
-fresh "licences and advisories" cargo deny --all-features check licenses advisories
+fresh "licences and advisories" cargo deny --all-features check
 step "fmt" cargo fmt --all -- --check
 if command -v leptosfmt >/dev/null; then step "leptosfmt" leptosfmt --check crates; else missing "leptosfmt" leptosfmt; fi
 no_big_files() {

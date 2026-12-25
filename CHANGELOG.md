@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+
+- The template is now `MIT OR Apache-2.0` instead of PolyForm Noncommercial. Generated projects are unchanged: they keep their own `LICENSE`.
 - CI reads its pinned tool versions from `tools/tool-versions`, and `tools/local-ci.sh` notes when
   this machine has another.
 

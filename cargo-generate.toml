@@ -12,7 +12,8 @@ ignore = [
     "TESTING.md",
     "ARCHITECTURE.md",
     "README.md",
-    "LICENSE.md",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
     # Checks of the template itself.
     "tools/template-check.sh",
     "tools/template-files.sh",
