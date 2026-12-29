@@ -1,78 +1,127 @@
-//! The pages.
+//! Standalone Leptos 0.8 application shell and pages.
 #![warn(missing_docs)]
-// As in `spodeian-leptos-ui`: `view!` always uses what a component returns.
 #![allow(clippy::must_use_candidate)]
 
-mod accounts;
-mod surfaces;
-
 use leptos::prelude::*;
-use shared::{CONTACT_EMAIL, SITE};
-use spodeian_leptos_ui::site::{Draft, PageMeta, SiteShell};
-use spodeian_site::manifest::PageDef;
+use leptos_meta::{Meta, Title, provide_meta_context};
+use shared::{BRAND_NAME, CONTACT_EMAIL, PAGES, page_at};
 
-/// The page at `path`, or the 404 page.
+/// Interactive theme toggle button.
+///
+/// Compiled as a Leptos island when `client = "islands"` so pre-rendered pages
+/// only ship JavaScript for this control.
+#[cfg_attr(feature = "islands", island)]
+#[cfg_attr(not(feature = "islands"), component)]
+pub fn ThemeToggle() -> impl IntoView {
+    let dark = RwSignal::new(false);
+    let on_click = move |_| {
+        let next = !dark.get_untracked();
+        dark.set(next);
+        if let Some(el) = document().document_element() {
+            let _ = el.set_attribute("data-theme", if next { "dark" } else { "light" });
+        }
+    };
+    view! {
+        <button
+            type="button"
+            class="theme-toggle"
+            aria-pressed=move || dark.get().to_string()
+            on:click=on_click
+        >
+            {move || if dark.get() { "Light theme" } else { "Dark theme" }}
+        </button>
+    }
+}
+
+/// Root application component rendering the page for `path` (or the 404 page).
 #[component]
 pub fn App(
-    /// The address's path, with or without a trailing slash.
+    /// Request path, with or without a trailing slash.
     path: String,
 ) -> impl IntoView {
-    page_at(&path).map(|page| {
-        view! {
-            <SiteShell site=&SITE current=page.path.to_string()>
-                <PageMeta site=&SITE page=page />
-                {accounts::menu()}
-                <h1>{page.title}</h1>
-                {body(page.id)}
-                {accounts::body(page.id)}
-                {surfaces::body(page.id)}
-            </SiteShell>
-        }
-    })
+    provide_meta_context();
+    let page = page_at(&path);
+    let current_path = page.map_or("/", |p| p.path);
+
+    view! {
+        <div class="site-shell">
+            <a href="#main-content" class="skip-link">
+                "Skip to main content"
+            </a>
+            <header class="site-header">
+                <a href="/" class="brand">
+                    {BRAND_NAME}
+                </a>
+                <nav aria-label="Primary">
+                    <ul>
+                        {PAGES
+                            .iter()
+                            .filter(|p| p.in_nav)
+                            .map(|p| {
+                                view! {
+                                    <li>
+                                        <a
+                                            href=p.path
+                                            aria-current=(p.path == current_path).then_some("page")
+                                        >
+                                            {p.title}
+                                        </a>
+                                    </li>
+                                }
+                            })
+                            .collect_view()}
+                    </ul>
+                </nav>
+                <ThemeToggle />
+            </header>
+            <main id="main-content" tabindex="-1">
+                {page
+                    .map(|p| {
+                        let title_text = if p.title == BRAND_NAME {
+                            BRAND_NAME.to_string()
+                        } else {
+                            format!("{} — {BRAND_NAME}", p.title)
+                        };
+                        view! {
+                            <Title text=title_text />
+                            <Meta name="description" content=p.description />
+                            <h1>{p.title}</h1>
+                            {body(p.id)}
+                        }
+                    })}
+            </main>
+            <footer class="site-footer">
+                <p>
+                    <a href="/privacy">"Privacy"</a>
+                    " · © "
+                    {BRAND_NAME}
+                </p>
+            </footer>
+        </div>
+    }
 }
 
-/// The page served at `path`; an unknown address gets the 404 page, as the server sends it.
-fn page_at(path: &str) -> Option<&'static PageDef> {
-    let path = match path.trim_end_matches('/') {
-        "" => "/",
-        trimmed => trimmed,
-    };
-    SITE.pages
-        .iter()
-        .find(|p| p.path == path)
-        .or_else(|| SITE.pages.iter().find(|p| p.id == "not-found"))
-}
-
-/// Replace each draft with real copy: a production build refuses to compile while one is left.
 fn body(id: &str) -> AnyView {
     match id {
         "home" => view! {
-            <Draft label="home copy">
-                <p>"Say what you offer, who it is for and what to do next."</p>
-            </Draft>
+            <p>"A standalone Leptos 0.8 starter with zero private dependencies."</p>
+            <p>
+                <a href="/about">"Learn more"</a>
+            </p>
         }
         .into_any(),
-        "about" => view! {
-            <Draft label="about copy">
-                <p>"Say who you are and why people can trust you."</p>
-            </Draft>
-        }
+        "about" => view! { <p>"Built with Rust, Leptos 0.8, and an optional Cloudflare Worker API."</p> }
         .into_any(),
-        "contact" => view! { <p>"Email "<a href=format!("mailto:{CONTACT_EMAIL}")>{CONTACT_EMAIL}</a>"."</p> }
+        "contact" => view! { <p>"Email " <a href=format!("mailto:{CONTACT_EMAIL}")>{CONTACT_EMAIL}</a> "."</p> }
         .into_any(),
-        "privacy" => view! {
-            <Draft label="privacy policy">
-                <p>"Say what you collect, why, where it is kept and how to ask about it."</p>
-            </Draft>
-        }
+        "privacy" => view! { <p>"Replace this text with your privacy policy."</p> }
         .into_any(),
-        "not-found" => view! {
+        _ => view! {
             <p>
                 <a href="/">"Go to the home page"</a>
             </p>
-        }.into_any(),
-        // Pages an option adds draw themselves.
-        _ => ().into_any(),
+        }
+        .into_any(),
     }
 }
 

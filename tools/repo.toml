@@ -5,7 +5,7 @@ live_client_site = false
 coverage = 28 # total line coverage (28.89%); a release may not fall more than a point below it
 
 [classes]
-critical = ["crates/api/"] # enquiries
+critical = ["crates/api/"] # health endpoint & router
 standard = []
-surface = ["crates/app/", "crates/web/", "crates/xtask/"]
+surface = ["crates/app/", "crates/web/"]
 experiment = []

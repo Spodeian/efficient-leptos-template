@@ -5,7 +5,7 @@ live_client_site = false
 coverage = 0 # total line coverage; raise it as tests are added
 
 [classes]
-critical = ["crates/api/"] # enquiries
+critical = ["crates/api/"] # health endpoint & router
 standard = []
-surface = ["crates/app/", "crates/web/", "crates/xtask/"]
+surface = ["crates/app/", "crates/web/"]
 experiment = []

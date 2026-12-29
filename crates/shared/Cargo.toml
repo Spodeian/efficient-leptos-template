@@ -5,12 +5,11 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "The site manifest and API settings"
+description = "Shared site metadata, navigation, and API types"
 publish = false
 
 [dependencies]
-spodeian-site = { workspace = true }
-spodeian-tokens = { workspace = true }
+serde = { workspace = true }
 
 [lints]
 workspace = true

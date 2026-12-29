@@ -7,17 +7,7 @@ cd "$(dirname "$0")/.."
 env=${1:-preview}
 case $env in
   preview) profile=preview opt=-Os ;;
-  production)
-    profile=release opt=-Oz
-    # `<Draft>` does not compile with this flag, so no placeholder copy goes live. Cargo adds
-    # these per-target flags to the ones in .cargo/config.toml; RUSTFLAGS would replace them.
-    if [ -n "${RUSTFLAGS:-}" ]; then
-      export RUSTFLAGS="$RUSTFLAGS --cfg spodeian_production"
-    else
-      host=$(rustc -vV | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')
-      export "CARGO_TARGET_${host}_RUSTFLAGS=--cfg spodeian_production"
-      export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--cfg spodeian_production"
-    fi ;;
+  production) profile=release opt=-Oz ;;
   *) echo "usage: build.sh [preview|production]" >&2; exit 2 ;;
 esac
 rm -rf dist
@@ -43,20 +33,17 @@ if [ "$env" = production ]; then trunk build --release; else trunk build --cargo
 # {% else %}
 cp -r public/. dist/public/
 # Writes each page and the sitemap.
+# {% if client == "islands" %}
+cargo run -q -p app --bin render --features ssr,islands -- dist/public
+cargo build -p web --profile "$profile" --target wasm32-unknown-unknown --features web/islands
+bundle web dist/public/pkg web
+# {% else %}
 cargo run -q -p app --bin render --features ssr -- dist/public
-# {% if client != "none" %}
+# {% if client == "hydrate" %}
 cargo build -p web --profile "$profile" --target wasm32-unknown-unknown --features web/hydrate
 bundle web dist/public/pkg web
 # {% endif %}
 # {% endif %}
-# {% if egui_surfaces == "app" or egui_surfaces == "both" %}
-trunk_flags=(--cargo-profile preview)
-[ "$env" != production ] || trunk_flags=(--release)
-(cd crates/egui-app && trunk build --public-url /app/ --dist ../../dist/public/app "${trunk_flags[@]}")
-# {% endif %}
-# {% if egui_surfaces == "embedded" or egui_surfaces == "both" %}
-cargo build -p egui-example --profile "$profile" --target wasm32-unknown-unknown
-bundle egui-example dist/public/egui/example example
 # {% endif %}
 # {% if include_api %}
 (cd crates/api && worker-build --release --out-dir ../../dist/worker)

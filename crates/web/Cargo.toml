@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 hydrate = ["app/hydrate", "leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
+islands = ["hydrate", "app/islands", "leptos/islands"]
 
 [dependencies]
 app = { workspace = true }

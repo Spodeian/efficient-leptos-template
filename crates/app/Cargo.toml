@@ -5,36 +5,19 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Pages and layout"
+description = "Pages, accessible shell, and theme toggle"
 publish = false
 
 [dependencies]
 leptos = { workspace = true }
 leptos_meta = { workspace = true }
 shared = { workspace = true }
-spodeian-site = { workspace = true }
-spodeian-leptos-ui = { workspace = true, features = ["site"] }
 
-# Exactly one rendering mode per build; there is deliberately no default.
 [features]
-ssr = [
-    "leptos/ssr",
-    "leptos_meta/ssr",
-    "spodeian-leptos-ui/ssr",
-    # {% if client == "islands" %}
-    "leptos/islands",
-    # {% endif %}
-]
-hydrate = [
-    "leptos/hydrate",
-    "spodeian-leptos-ui/hydrate",
-    # {% if client == "islands" %}
-    "leptos/islands",
-    # {% endif %}
-]
-# {% if client == "csr" %}
-csr = ["leptos/csr", "spodeian-leptos-ui/csr"]
-# {% endif %}
+ssr = ["leptos/ssr", "leptos_meta/ssr"]
+hydrate = ["leptos/hydrate"]
+islands = ["leptos/islands"]
+csr = ["leptos/csr"]
 
 [lints]
 workspace = true
