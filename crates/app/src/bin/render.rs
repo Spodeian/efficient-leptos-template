@@ -17,8 +17,7 @@ mod render {
     use leptos::config::LeptosOptions;
     // {%- endif %}
     use leptos::prelude::*;
-    use shared::SITE;
-    use spodeian_leptos_ui::site::render_document;
+    use shared::{BASE_URL, BRAND_NAME, PAGES};
 
     pub fn main() -> std::io::Result<()> {
         let out = PathBuf::from(
@@ -28,9 +27,26 @@ mod render {
         );
         let head = head();
         let mut sitemap = String::new();
-        for page in SITE.pages {
+        for page in PAGES {
             let path = page.path.to_string();
-            let html = render_document(&SITE, &head, move || view! { <App path=path /> });
+            let title = if page.title == BRAND_NAME {
+                BRAND_NAME.to_string()
+            } else {
+                format!("{} — {BRAND_NAME}", page.title)
+            };
+            let body = view! { <App path=path /> }.to_html();
+            let html = format!(
+                "<!doctype html><html lang=\"en\"><head>\
+                 <meta charset=\"utf-8\">\
+                 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\
+                 <title>{title}</title>\
+                 <meta name=\"description\" content=\"{desc}\">\
+                 <link rel=\"canonical\" href=\"{BASE_URL}{route}\">\
+                 {head}\
+                 </head><body>{body}</body></html>",
+                desc = escape_attr(page.description),
+                route = page.path,
+            );
             let name = match page.path.trim_matches('/') {
                 "" => "index",
                 name => name,
@@ -40,11 +56,8 @@ mod render {
                 std::fs::create_dir_all(folder)?;
             }
             std::fs::write(file, html)?;
-            if let Some(priority) = page.sitemap {
-                sitemap.push_str(&format!(
-                    "<url><loc>{}{}</loc><priority>{priority}</priority></url>",
-                    SITE.base_url, page.path
-                ));
+            if page.id != "not-found" {
+                sitemap.push_str(&format!("<url><loc>{BASE_URL}{}</loc></url>", page.path));
             }
         }
         std::fs::write(
@@ -54,6 +67,13 @@ mod render {
                  <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{sitemap}</urlset>"
             ),
         )
+    }
+
+    fn escape_attr(text: &str) -> String {
+        text.replace('&', "&amp;")
+            .replace('"', "&quot;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
     }
 
     /// The `<head>` tags every page shares.

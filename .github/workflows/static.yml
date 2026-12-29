@@ -26,15 +26,6 @@ jobs:
       - id: ready
         if: hashFiles('cargo-generate.toml') == '' && env.CLOUDFLARE_API_TOKEN != ''
         run: echo "deploy=true" >> "$GITHUB_OUTPUT"
-      - name: Configure Private Git Auth (Optional)
-        if: steps.ready.outputs.deploy
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
       - uses: dtolnay/rust-toolchain@1.98.1
         if: steps.ready.outputs.deploy
         with:
@@ -47,11 +38,5 @@ jobs:
       - name: Build and deploy
         if: steps.ready.outputs.deploy
         run: |
-          if [ -f scripts/build.sh ]; then
-            bash scripts/build.sh production
-            # The Worker must not be uploaded before the tables it reads.
-            if [ -d migrations ]; then wrangler d1 migrations apply DB --remote; fi
-            wrangler deploy
-          else
-            cargo xtask deploy --env production
-          fi
+          bash scripts/build.sh production
+          wrangler deploy

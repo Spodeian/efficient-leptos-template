@@ -1,47 +1,31 @@
 #!/usr/bin/env bash
 # Generates a project for each set of options, then checks, tests, builds and browses it.
 #   bash tools/template-check.sh                            every set below
-#   bash tools/template-check.sh "islands true false true false false false none false" ...
+#   bash tools/template-check.sh "islands true true false false" ...
 #                                                           only these (the fields below)
 #   bash tools/template-check.sh --files                    generation only, in seconds: each set's
-#                                                           file list, and the refused combinations
-# Needs cargo-generate; without --files also cargo-leptos, trunk, wasm-bindgen, worker-build,
-# wrangler, cargo-deny and npm, and on Linux the WebKitGTK development packages for the sets with
-# an app. Reads tracked files only: `git add` a new one first.
+#                                                           file list
+# Needs cargo-generate; without --files also trunk, wasm-bindgen, worker-build, wrangler,
+# cargo-deny and npm, and on Linux the WebKitGTK development packages for the sets with an app.
+# Reads tracked files only: `git add` a new one first.
 set -euo pipefail
 shopt -s extglob
 root=$(cd "$(dirname "$0")/.." && pwd)
-# client include_api ecosystem include_pwa include_desktop include_mobile include_accounts
-# egui_surfaces include_xtask
-# Every value of each option appears with every value of each other one that it can go with
-# (pairwise). Keep that when changing a set.
+# client include_api include_pwa include_desktop include_mobile
+# Every value of each option appears with every value of each other one (pairwise).
 sets=(
-  "none false false false false true false none true"
-  "hydrate true true true true true false embedded false"
-  "islands true false true false false true app false"
-  "csr false true false true false false app true"
-  "hydrate true true false false false false both true"
-  "none false false true true true false both false"
-  "islands true true true true true false none true"
-  "none false true false false false true embedded true"
-  "csr true false true false true false none false"
-  "islands false false false true true false embedded false"
-  "hydrate false false false false false true none false"
-  "none true true false false true false app true"
-  "hydrate false false true true true false app true"
-  "islands false true true false false true both true"
-)
-# Combinations that cannot work, which generation must refuse.
-refused=(
-  "csr true false true false false true none false"
-  "islands true false true true false true none false"
-  "hydrate true false true false true true none false"
-  "csr true false true false false false embedded false"
-  "csr true false true false false false both false"
+  "islands true true true true"
+  "islands false false false false"
+  "hydrate true false true false"
+  "hydrate false true false true"
+  "none true false false true"
+  "none false true true false"
+  "csr true true false false"
+  "csr false false true true"
 )
 files_only=false
 [ "${1:-}" != --files ] || { files_only=true; shift; }
-[ $# -eq 0 ] || { sets=("$@"); refused=(); }
+[ $# -eq 0 ] || sets=("$@")
 # shellcheck source=tools/template-files.sh
 . "$root/tools/template-files.sh"
 
@@ -53,36 +37,31 @@ mkdir "$work/template"
 # One build folder for all the projects, so dependencies compile once.
 export CARGO_TARGET_DIR=${TEMPLATE_CHECK_TARGET:-$root/target/template-check}
 
-generate() { # name, then the nine fields above
-  local name=$1 domain=my-site.example.com
+generate() { # name, then the five fields above
+  local name=$1
   shift
-  [ "$3" = false ] || domain=check.spodeian.trade
   # cargo-generate deletes hook files relative to the current folder, so run it from outside.
   (cd "$work" && cargo generate --path "$work/template" --name "$name" --silent --vcs none \
-    -d brand_name="Check Studio" -d domain="$domain" -d forbidden_term="lorem ipsum" \
-    -d client="$1" -d include_api="$2" -d ecosystem="$3" \
-    -d include_pwa="$4" -d include_desktop="$5" -d include_mobile="$6" \
-    -d include_accounts="$7" -d egui_surfaces="$8" -d include_xtask="$9")
+    -d brand_name="Check Studio" -d domain="my-site.example.com" -d forbidden_term="lorem ipsum" \
+    -d client="$1" -d include_api="$2" -d include_pwa="$3" \
+    -d include_desktop="$4" -d include_mobile="$5")
 }
 
 # The generated project holds exactly its files, filled in, and sends only /api to the Worker.
-file_checks() { # the nine fields above
-  local client=$1 api=$2 pwa=$4 desktop=$5 mobile=$6 accounts=$7 surfaces=$8 xtask=$9 routes
-  [ "$accounts" = false ] || api=true
+file_checks() { # the five fields above
+  local client=$1 api=$2 pwa=$3 desktop=$4 mobile=$5 routes
   if ! diff <(expected_files | LC_ALL=C sort) \
     <(find . -type f | sed -e 's|^\./||' -e 's|^\(crates/native/\).*|\1|' | LC_ALL=C sort -u); then
     echo "template-check: wrong files (< expected but missing, > not expected)" >&2
     return 1
   fi
-  # (The Worker fills the fields of `profile.html` itself.)
-  if grep -rnIE --exclude=profile.html '\{\{|\{%' Cargo.toml wrangler.toml rust-toolchain.toml crates public; then
+  if grep -rnIE '\{\{|\{%' Cargo.toml wrangler.toml rust-toolchain.toml crates public scripts; then
     echo "template-check: unrendered template syntax" >&2
     return 1
   fi
   routes=$(sed -n '/^run_worker_first/,/^\]/s/^ *"\(.*\)",$/\1/p' wrangler.toml | tr '\n' ' ')
   local want=
   [ "$api" = false ] || want="/api/* "
-  [ "$accounts" = false ] || want="/api/* /u/* /data/* "
   if [ "$routes" != "$want" ]; then
     echo "template-check: run_worker_first is '$routes', expected '$want'" >&2
     return 1
@@ -93,7 +72,6 @@ file_checks() { # the nine fields above
 mode_check() { # client
   local ok=true page=dist/public/index.html
   case $1 in
-    # The islands loader names `leptos-island`; a page need not hold one, as the kit has none.
     islands) [ -d dist/public/pkg ] && grep -q 'leptos-island' $page || ok=false ;;
     hydrate) [ -d dist/public/pkg ] && ! grep -q 'leptos-island' $page || ok=false ;;
     none) [ ! -e dist/public/pkg ] || ok=false ;;
@@ -105,41 +83,9 @@ mode_check() { # client
   fi
 }
 
-# Each expected WebAssembly bundle was built, and none has outgrown tools/template-budgets.txt.
-size_check() { # client
-  local f key size base over=false found=" " want=()
-  [ "$1" = none ] || want+=("$1")
-  [ ! -d crates/api ] || { [ -d migrations ] && want+=(worker-accounts) || want+=(worker-api); }
-  [ ! -d crates/egui-app ] || want+=(egui-app)
-  [ ! -d crates/egui-example ] || want+=(egui-example)
-  while IFS= read -r f; do
-    case $f in
-      dist/worker/*) key=worker-api; [ ! -d migrations ] || key=worker-accounts ;;
-      */egui/example/*) key=egui-example ;;
-      */egui-app-*) key=egui-app ;;
-      *) key=$1 ;;
-    esac
-    found+="$key "
-    size=$(gzip -9 -c "$f" | wc -c)
-    base=$(awk -v k="$key" '$1 == k { print $2 }' "$root/tools/template-budgets.txt")
-    echo "SIZE $key $size (budget from ${base:-nothing}) $f"
-    if [ -z "$base" ] || [ $((size * 10)) -gt $((base * 11)) ]; then
-      echo "template-check: $key is over its size budget" >&2
-      over=true
-    fi
-  done < <(find dist -name '*.wasm' | LC_ALL=C sort)
-  for key in ${want[@]+"${want[@]}"}; do
-    if [[ $found != *" $key "* ]]; then
-      echo "template-check: no $key bundle was built" >&2
-      over=true
-    fi
-  done
-  ! $over
-}
-
-check() { # the nine fields above
+check() { # the five fields above
   local name
-  # Short: Cloudflare names, such as `<name>-published-preview`, stop at 63 characters.
+  # Short: Cloudflare names, such as `<name>-preview`, stop at 63 characters.
   name=check-$(printf %s "$*" | cksum | cut -d' ' -f1)
   generate "$name" "$@"
   cd "$work/$name"
@@ -149,35 +95,18 @@ check() { # the nine fields above
     return
   fi
   git init -q && git add -A && git -c user.name=check -c user.email=check@example.com commit -qm generated
-  build() { # preview | production
-    if [ -e scripts/build.sh ]; then bash scripts/build.sh "$1"; else cargo xtask build --env "$1" --skip-check; fi
-  }
-  if [ -e crates/xtask ]; then
-    cargo xtask check
-  else
-    # The project's own lint and test steps, without tools/local-ci.sh around them.
-    local mode=ssr
-    [ "$1" != csr ] || mode=csr
-    cargo fmt --all -- --check
-    cargo clippy -p shared -p app --all-targets --features "app/$mode" -- -D warnings
-  fi
+  local mode=ssr
+  [ "$1" != csr ] || mode=csr
+  cargo fmt --all -- --check
+  cargo clippy -p shared -p app --all-targets --features "app/$mode" -- -D warnings
   cargo test --workspace -q
   cargo deny check advisories licenses
-  build preview
+  bash scripts/build.sh preview
   (cd e2e && npm ci --prefer-offline --no-audit --no-fund && npx playwright install chromium && npx playwright test)
-  # Production refuses drafts.
-  if [ "$9" = false ] && build production; then
-    echo "template-check: a production build accepted drafts" >&2
-    return 1
-  fi
-  # Fill them in as an owner would.
-  sed -i.bak -e 's/Draft, //' -e '/<\/\?Draft/d' crates/app/src/lib.rs && rm crates/app/src/lib.rs.bak
-  git -c user.name=check -c user.email=check@example.com commit -qam filled
-  build production
+  bash scripts/build.sh production
   mode_check "$1"
-  size_check "$1"
   # The service worker exists exactly when the project keeps working offline.
-  if { [ "$4" = true ] && [ ! -e dist/public/sw.js ]; } || { [ "$4" = false ] && [ -e dist/public/sw.js ]; }; then
+  if { [ "$3" = true ] && [ ! -e dist/public/sw.js ]; } || { [ "$3" = false ] && [ -e dist/public/sw.js ]; }; then
     echo "template-check: sw.js does not match include_pwa" >&2
     return 1
   fi
@@ -195,9 +124,8 @@ replay_check() {
   # A quote in the author's name must survive into the record and back.
   (cd "$work" && CARGO_NAME='Check "Q" O'\''Brien' cargo generate --path "$template" --name "$name" --silent --vcs none \
     -d brand_name="Check Studio" -d domain=my-site.example.com -d forbidden_term="lorem ipsum" \
-    -d client=islands -d include_api=true -d ecosystem=false -d include_pwa=true \
-    -d include_desktop=false -d include_mobile=false -d include_accounts=false \
-    -d egui_surfaces=none -d include_xtask=false)
+    -d client=islands -d include_api=true -d include_pwa=true \
+    -d include_desktop=false -d include_mobile=false)
   cd "$work/$name"
   git init -q && commit generated
   echo '/* ours */' >>public/site.css
@@ -232,15 +160,4 @@ for set in "${sets[@]}"; do
   echo "=== template-check: $set"
   # shellcheck disable=SC2086
   check $set
-done
-for set in ${refused[@]+"${refused[@]}"}; do
-  echo "=== template-check, to be refused: $set"
-  # shellcheck disable=SC2086
-  if out=$(generate refused $set 2>&1); then
-    echo "template-check: generation accepted a combination it must refuse" >&2
-    exit 1
-  elif ! grep -qE 'include_accounts|embedded egui surface' <<<"$out"; then
-    printf '%s\ntemplate-check: refused for another reason\n' "$out" >&2
-    exit 1
-  fi
 done

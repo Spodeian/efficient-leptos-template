@@ -25,16 +25,12 @@ no_big_files() {
   return $big
 }
 step "no tracked file over 2 MB" no_big_files
-# `xtask check` lints each mode from the project's settings, which the template has yet to fill in.
 if [ -f cargo-generate.toml ]; then
-  step "clippy ssr" cargo clippy -p shared -p app -p xtask --all-targets --features app/ssr -- -D warnings
+  step "clippy ssr" cargo clippy -p shared -p app --all-targets --features app/ssr -- -D warnings
   step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,web/hydrate -- -D warnings
   step "clippy api" cargo clippy -p api --all-targets -- -D warnings
   step "clippy api wasm32" cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
-elif [ -d crates/xtask ]; then
-  step "content checks and clippy" cargo xtask check
 else
-  # Without xtask: the pages (or the app, for one drawn in the browser), then the Worker.
   mode=ssr
   [ ! -f Trunk.toml ] || mode=csr
   step "clippy app" cargo clippy -p shared -p app --all-targets --features app/$mode -- -D warnings
@@ -50,7 +46,7 @@ else
 fi
 slow step "docs" cargo doc --no-deps -p shared -p app --features app/ssr
 test_pkgs=()
-for p in api app shared web xtask; do
+for p in api app shared web; do
   if [ -d "crates/$p" ] && in_scope "$p"; then test_pkgs+=(-p "$p"); fi
 done
 if [ ${#test_pkgs[@]} -gt 0 ]; then
@@ -73,22 +69,17 @@ if [ -f cargo-generate.toml ]; then
 fi
 # The template generates and checks a project per option set; a project checks itself.
 site() {
-  if [ -f scripts/build.sh ]; then bash scripts/build.sh preview; else cargo xtask build --env preview --skip-check; fi &&
+  bash scripts/build.sh preview &&
     (cd e2e && npm ci --prefer-offline --no-audit --no-fund && npx playwright install chromium && npx playwright test)
 }
 # A project needs only the tools of what it was generated with; the template needs them all.
 needs="wrangler npx"
 if [ -f cargo-generate.toml ]; then
   run=(bash tools/template-check.sh)
-  needs+=" cargo-generate cargo-leptos trunk wasm-bindgen worker-build"
+  needs+=" cargo-generate trunk wasm-bindgen worker-build"
 else
   run=(site)
-  if [ -d crates/xtask ]; then
-    [ ! -f crates/web/src/lib.rs ] || needs+=" cargo-leptos wasm-bindgen"
-  else
-    [ ! -f crates/web/src/lib.rs ] && [ ! -d crates/egui-example ] || needs+=" wasm-bindgen"
-    [ ! -d crates/egui-app ] || needs+=" trunk"
-  fi
+  [ ! -f crates/web/src/lib.rs ] || needs+=" wasm-bindgen"
   [ ! -f Trunk.toml ] || needs+=" trunk"
   [ ! -d crates/api ] || needs+=" worker-build"
 fi

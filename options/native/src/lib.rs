@@ -19,7 +19,6 @@ fn leaves_app(url: &tauri::Url) -> bool {
 /// Opens the window and runs until it is closed.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    spodeian_telemetry::init_default();
     let links = tauri::plugin::Builder::<tauri::Wry>::new("outside-links")
         .on_navigation(|webview, url| {
             if !leaves_app(url) {

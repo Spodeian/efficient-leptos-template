@@ -20,8 +20,7 @@ ignore = [
     "tools/template-budgets.txt",
 ]
 # Copied verbatim: GitHub `${{ }}` expressions and binaries break Liquid.
-# `profile.html` holds the kit's own `{{...}}` fields, which the Worker fills.
-exclude = [".github/**", "tools/**", "**/profile.html", "**/*.png", "**/*.ico", "**/*.icns", "**/*.woff2"]
+exclude = [".github/**", "tools/**", "**/*.png", "**/*.ico", "**/*.icns", "**/*.woff2"]
 
 [placeholders.brand_name]
 type = "string"
@@ -51,17 +50,6 @@ type = "bool"
 prompt = "Include the API Worker?"
 default = true
 
-[placeholders.include_accounts]
-type = "bool"
-prompt = "Include visitor accounts (passkeys and public profiles)? A website only (no desktop or mobile app), with the API Worker"
-default = false
-
-[placeholders.egui_surfaces]
-type = "string"
-prompt = "egui surfaces: an app at /app/, one embedded in a page, or both"
-choices = ["none", "app", "embedded", "both"]
-default = "none"
-
 [placeholders.include_pwa]
 type = "bool"
 prompt = "Keep working offline once visited (service worker and install)?"
@@ -77,16 +65,5 @@ type = "bool"
 prompt = "Also build an Android and iOS app?"
 default = false
 
-[placeholders.include_xtask]
-type = "bool"
-prompt = "Build with the kit's xtask (checks, hashed CSP, offline precache, guarded deploys)? If not: Trunk, wasm-bindgen and wrangler"
-default = false
-
-[placeholders.ecosystem]
-type = "bool"
-prompt = "Is this a *.spodeian.trade project?"
-default = false
-
 [hooks]
-pre = ["options.rhai"]
 post = ["generated.rhai"]

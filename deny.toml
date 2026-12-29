@@ -1,10 +1,9 @@
-# cargo-deny configuration. CI runs `cargo deny check licenses`.
+# cargo-deny configuration for standalone public template.
 
 [graph]
 all-features = true
 
 [licenses]
-# Every crate here is the project's own and unpublished.
 private = { ignore = true }
 version = 2
 confidence-threshold = 0.8
@@ -20,21 +19,11 @@ allow = [
     "MPL-2.0",
     "CC0-1.0",
     "BSL-1.0",
-    # This workspace's own crates and other spodeian-core git dependencies.
-    "PolyForm-Noncommercial-1.0.0",
 ]
-# {% if egui_surfaces != "none" %}
-exceptions = [
-    # The fonts egui and the kit's egui crate embed.
-    { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
-    { crate = "spodeian-ui", allow = ["OFL-1.1"] },
-]
-# {% endif %}
 
 [advisories]
 version = 2
 yanked = "warn"
-# No fixed release was resolvable on 2026-12-06. Remove each entry when fixed.
 ignore = [
     { id = "RUSTSEC-2026-0592", reason = "no fix available yet: Stack overflow in `Url::origin()` on nested `blob:` URLs; review by 2027-04-24" },
     { id = "RUSTSEC-2026-0594", reason = "no fix available yet: Private cookie nonces can repeat in processes that fork; review by 2027-04-24" },
@@ -48,6 +37,3 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-
-[sources.allow-org]
-github = ["Spodeian"]
