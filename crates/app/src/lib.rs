@@ -45,9 +45,13 @@ pub fn App(
 
     view! {
         <div class="site-shell">
-            <a href="#main-content" class="skip-link">"Skip to main content"</a>
+            <a href="#main-content" class="skip-link">
+                "Skip to main content"
+            </a>
             <header class="site-header">
-                <a href="/" class="brand">{BRAND_NAME}</a>
+                <a href="/" class="brand">
+                    {BRAND_NAME}
+                </a>
                 <nav aria-label="Primary">
                     <ul>
                         {PAGES
@@ -71,19 +75,20 @@ pub fn App(
                 <ThemeToggle />
             </header>
             <main id="main-content" tabindex="-1">
-                {page.map(|p| {
-                    let title_text = if p.title == BRAND_NAME {
-                        BRAND_NAME.to_string()
-                    } else {
-                        format!("{} — {BRAND_NAME}", p.title)
-                    };
-                    view! {
-                        <Title text=title_text />
-                        <Meta name="description" content=p.description />
-                        <h1>{p.title}</h1>
-                        {body(p.id)}
-                    }
-                })}
+                {page
+                    .map(|p| {
+                        let title_text = if p.title == BRAND_NAME {
+                            BRAND_NAME.to_string()
+                        } else {
+                            format!("{} — {BRAND_NAME}", p.title)
+                        };
+                        view! {
+                            <Title text=title_text />
+                            <Meta name="description" content=p.description />
+                            <h1>{p.title}</h1>
+                            {body(p.id)}
+                        }
+                    })}
             </main>
             <footer class="site-footer">
                 <p>
@@ -105,21 +110,11 @@ fn body(id: &str) -> AnyView {
             </p>
         }
         .into_any(),
-        "about" => view! {
-            <p>"Built with Rust, Leptos 0.8, and an optional Cloudflare Worker API."</p>
-        }
+        "about" => view! { <p>"Built with Rust, Leptos 0.8, and an optional Cloudflare Worker API."</p> }
         .into_any(),
-        "contact" => view! {
-            <p>
-                "Email "
-                <a href=format!("mailto:{CONTACT_EMAIL}")>{CONTACT_EMAIL}</a>
-                "."
-            </p>
-        }
+        "contact" => view! { <p>"Email " <a href=format!("mailto:{CONTACT_EMAIL}")>{CONTACT_EMAIL}</a> "."</p> }
         .into_any(),
-        "privacy" => view! {
-            <p>"Replace this text with your privacy policy."</p>
-        }
+        "privacy" => view! { <p>"Replace this text with your privacy policy."</p> }
         .into_any(),
         _ => view! {
             <p>
