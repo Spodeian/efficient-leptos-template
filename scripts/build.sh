@@ -33,10 +33,16 @@ if [ "$env" = production ]; then trunk build --release; else trunk build --cargo
 # {% else %}
 cp -r public/. dist/public/
 # Writes each page and the sitemap.
+# {% if client == "islands" %}
+cargo run -q -p app --bin render --features ssr,islands -- dist/public
+cargo build -p web --profile "$profile" --target wasm32-unknown-unknown --features web/islands
+bundle web dist/public/pkg web
+# {% else %}
 cargo run -q -p app --bin render --features ssr -- dist/public
-# {% if client != "none" %}
+# {% if client == "hydrate" %}
 cargo build -p web --profile "$profile" --target wasm32-unknown-unknown --features web/hydrate
 bundle web dist/public/pkg web
+# {% endif %}
 # {% endif %}
 # {% endif %}
 # {% if include_api %}

@@ -44,6 +44,7 @@ mod render {
                  <link rel=\"canonical\" href=\"{BASE_URL}{route}\">\
                  {head}\
                  </head><body>{body}</body></html>",
+                title = escape_attr(&title),
                 desc = escape_attr(page.description),
                 route = page.path,
             );

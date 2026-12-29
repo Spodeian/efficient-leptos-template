@@ -16,6 +16,7 @@ shared = { workspace = true }
 [features]
 ssr = ["leptos/ssr", "leptos_meta/ssr"]
 hydrate = ["leptos/hydrate"]
+islands = ["leptos/islands"]
 csr = ["leptos/csr"]
 
 [lints]

@@ -6,6 +6,33 @@ use leptos::prelude::*;
 use leptos_meta::{Meta, Title, provide_meta_context};
 use shared::{BRAND_NAME, CONTACT_EMAIL, PAGES, page_at};
 
+/// Interactive theme toggle button.
+///
+/// Compiled as a Leptos island when `client = "islands"` so pre-rendered pages
+/// only ship JavaScript for this control.
+#[cfg_attr(feature = "islands", island)]
+#[cfg_attr(not(feature = "islands"), component)]
+pub fn ThemeToggle() -> impl IntoView {
+    let dark = RwSignal::new(false);
+    let on_click = move |_| {
+        let next = !dark.get_untracked();
+        dark.set(next);
+        if let Some(el) = document().document_element() {
+            let _ = el.set_attribute("data-theme", if next { "dark" } else { "light" });
+        }
+    };
+    view! {
+        <button
+            type="button"
+            class="theme-toggle"
+            aria-pressed=move || dark.get().to_string()
+            on:click=on_click
+        >
+            {move || if dark.get() { "Light theme" } else { "Dark theme" }}
+        </button>
+    }
+}
+
 /// Root application component rendering the page for `path` (or the 404 page).
 #[component]
 pub fn App(
@@ -13,12 +40,11 @@ pub fn App(
     path: String,
 ) -> impl IntoView {
     provide_meta_context();
-    let dark = RwSignal::new(false);
     let page = page_at(&path);
     let current_path = page.map_or("/", |p| p.path);
 
     view! {
-        <div class="site-shell" data-theme=move || if dark.get() { "dark" } else { "light" }>
+        <div class="site-shell">
             <a href="#main-content" class="skip-link">"Skip to main content"</a>
             <header class="site-header">
                 <a href="/" class="brand">{BRAND_NAME}</a>
@@ -42,19 +68,17 @@ pub fn App(
                             .collect_view()}
                     </ul>
                 </nav>
-                <button
-                    type="button"
-                    class="theme-toggle"
-                    aria-pressed=move || dark.get().to_string()
-                    on:click=move |_| dark.update(|v| *v = !*v)
-                >
-                    {move || if dark.get() { "Light theme" } else { "Dark theme" }}
-                </button>
+                <ThemeToggle />
             </header>
             <main id="main-content" tabindex="-1">
                 {page.map(|p| {
+                    let title_text = if p.title == BRAND_NAME {
+                        BRAND_NAME.to_string()
+                    } else {
+                        format!("{} — {BRAND_NAME}", p.title)
+                    };
                     view! {
-                        <Title text=format!("{} — {BRAND_NAME}", p.title) />
+                        <Title text=title_text />
                         <Meta name="description" content=p.description />
                         <h1>{p.title}</h1>
                         {body(p.id)}

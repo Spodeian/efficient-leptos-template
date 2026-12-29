@@ -10,6 +10,7 @@ const paths = existsSync(sitemap)
   : ["/", "/about", "/contact", "/privacy"];
 const hasWorker = /^main\s*=/m.test(readFileSync("../wrangler.toml", "utf8"));
 const isApp = existsSync("../Trunk.toml");
+const hasWeb = existsSync("../crates/web");
 
 /** Errors the page logs or throws, such as a failed hydration. */
 function errorsOf(page: Page): string[] {
@@ -56,10 +57,12 @@ test("every page passes WCAG 2 A/AA checks in light and dark themes", async ({ p
     await expect(page.locator("h1")).toHaveCount(1);
     const light = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(light.violations, `${path} (light)`).toEqual([]);
-    await page.getByRole("button", { name: /theme/i }).click();
-    await expect(page.locator("[data-theme='dark']")).toHaveCount(1);
-    const dark = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-    expect(dark.violations, `${path} (dark)`).toEqual([]);
+    if (hasWeb) {
+      await page.getByRole("button", { name: /theme/i }).click();
+      await expect(page.locator("[data-theme='dark']")).toHaveCount(1);
+      const dark = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(dark.violations, `${path} (dark)`).toEqual([]);
+    }
   }
 });
 

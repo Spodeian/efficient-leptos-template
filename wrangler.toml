@@ -39,8 +39,6 @@ routes = []
 ENVIRONMENT = "preview"
 API_MODE = "preview"
 
-# No KV store (no OUTBOX): a preview keeps and sends no enquiries, and the enquiry route asks
-# the sender to email instead.
 [[env.preview.ratelimits]]
 name = "RATE_10"
 namespace_id = "1002"

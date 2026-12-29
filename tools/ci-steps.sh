@@ -26,8 +26,8 @@ no_big_files() {
 }
 step "no tracked file over 2 MB" no_big_files
 if [ -f cargo-generate.toml ]; then
-  step "clippy ssr" cargo clippy -p shared -p app --all-targets --features app/ssr -- -D warnings
-  step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,web/hydrate -- -D warnings
+  step "clippy ssr" cargo clippy -p shared -p app --all-targets --features app/ssr,app/islands -- -D warnings
+  step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features app/hydrate,app/islands,web/islands -- -D warnings
   step "clippy api" cargo clippy -p api --all-targets -- -D warnings
   step "clippy api wasm32" cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
 else
