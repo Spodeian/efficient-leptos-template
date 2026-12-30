@@ -12,7 +12,7 @@ A standalone Leptos 0.8 site served at `{{domain}}`.
 {% endif %}
 ```bash
 bash scripts/dev.sh                   # local preview server
-bash scripts/build.sh                 # preview build into dist/
+bash scripts/build.sh                 # preview build into dist/public
 wrangler dev --env preview            # serve it
 bash scripts/build.sh production && wrangler deploy
 ```

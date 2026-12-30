@@ -66,6 +66,7 @@ test("every page passes WCAG 2 A/AA checks in light and dark themes", async ({ p
         await page.reload();
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       }
+      await page.evaluate(() => localStorage.removeItem("theme"));
     }
   }
 });
