@@ -20,6 +20,10 @@ tauri-build = { workspace = true }
 tauri = { workspace = true }
 tauri-plugin-opener = { workspace = true }
 tracing = { workspace = true }
+mimalloc = { workspace = true, optional = true }
+
+[features]
+mimalloc = ["dep:mimalloc"]
 
 [lints]
 workspace = true
