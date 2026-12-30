@@ -35,6 +35,10 @@ Install the optional CLI tools quickly with `cargo-binstall`:
 cargo binstall trunk wasm-bindgen-cli worker-build
 ```
 
+Optional Cargo features (off by default to keep default builds fast and zero-toolchain):
+- `parallel` (`crates/shared`): enables `rayon` for CPU-bound work on non-`wasm32` targets.
+- `mimalloc` (`options/native`, when desktop/mobile is included): uses `mimalloc` as the global allocator on native targets.
+
 Projects build with standard Rust and web tools: Trunk for browser-only (`csr`) apps,
 `wasm-bindgen` and `crates/app/src/bin/render.rs` for pre-rendered sites, and Wrangler to deploy.
 If `include_api = false`, `dist/public` is pure static HTML/CSS/WASM and can be deployed to any

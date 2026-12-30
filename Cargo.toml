@@ -28,7 +28,9 @@ tauri = "2"
 tauri-build = "2"
 tauri-plugin-opener = "2"
 tracing = "0.1"
+mimalloc = "0.1"
 # {% endif %}
+rayon = "1.10"
 wasm-bindgen = "0.2"
 console_error_panic_hook = "0.1"
 shared = { path = "crates/shared" }

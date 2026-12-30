@@ -29,6 +29,7 @@ pub fn ThemeToggle() -> impl IntoView {
         if let Some(el) = document().document_element() {
             let _ = el.set_attribute("data-theme", value);
         }
+        #[cfg(target_arch = "wasm32")]
         if let Ok(Some(storage)) = window().local_storage() {
             let _ = storage.set_item("theme", value);
         }
