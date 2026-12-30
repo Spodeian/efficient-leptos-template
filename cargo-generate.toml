@@ -1,6 +1,6 @@
 [template]
 cargo_generate_version = ">=0.23.0"
-# Not copied into generated projects. The template's own licence and history stay here.
+# Not copied into generated projects. Template history, licence, and internal governance stay here.
 ignore = [
     "target",
     "dist",
@@ -14,7 +14,19 @@ ignore = [
     "README.md",
     "LICENSE-APACHE",
     "LICENSE-MIT",
-    # Checks of the template itself.
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".githooks",
+    ".github/workflows/restore-dev.yml",
+    "tools/local-ci.sh",
+    "tools/merge.sh",
+    "tools/release.sh",
+    "tools/coverage.sh",
+    "tools/deny-baseline.toml",
+    "tools/repo.toml",
+    "tools/repo.generated.toml",
+    "tools/test-pre-push.sh",
+    "tools/ci-steps.sh",
     "tools/template-check.sh",
     "tools/template-files.sh",
     "tools/template-budgets.txt",

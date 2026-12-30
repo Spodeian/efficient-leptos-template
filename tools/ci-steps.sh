@@ -35,7 +35,11 @@ else
   [ ! -f Trunk.toml ] || mode=csr
   step "clippy app" cargo clippy -p shared -p app --all-targets --features app/$mode -- -D warnings
   if [ -f crates/web/src/lib.rs ]; then
-    step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features web/hydrate -- -D warnings
+    if grep -q 'client = "islands"' .template.toml 2>/dev/null; then
+      step "clippy islands wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features web/islands -- -D warnings
+    else
+      step "clippy hydrate wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown --features web/hydrate -- -D warnings
+    fi
   elif [ -d crates/web ]; then
     step "clippy csr wasm32" cargo clippy -p app -p web --target wasm32-unknown-unknown -- -D warnings
   fi

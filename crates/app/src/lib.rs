@@ -9,18 +9,31 @@ use shared::{BRAND_NAME, CONTACT_EMAIL, PAGES, page_at};
 /// Interactive theme toggle button.
 ///
 /// Compiled as a Leptos island when `client = "islands"` so pre-rendered pages
-/// only ship JavaScript for this control.
+/// only ship JavaScript for this control. Persists choice in `localStorage`.
 #[cfg_attr(feature = "islands", island)]
 #[cfg_attr(not(feature = "islands"), component)]
 pub fn ThemeToggle() -> impl IntoView {
     let dark = RwSignal::new(false);
+
+    Effect::new(move |_| {
+        if let Some(el) = document().document_element() {
+            let is_dark = el.get_attribute("data-theme").as_deref() == Some("dark");
+            dark.set(is_dark);
+        }
+    });
+
     let on_click = move |_| {
         let next = !dark.get_untracked();
         dark.set(next);
+        let value = if next { "dark" } else { "light" };
         if let Some(el) = document().document_element() {
-            let _ = el.set_attribute("data-theme", if next { "dark" } else { "light" });
+            let _ = el.set_attribute("data-theme", value);
+        }
+        if let Ok(Some(storage)) = window().local_storage() {
+            let _ = storage.set_item("theme", value);
         }
     };
+
     view! {
         <button
             type="button"
@@ -110,7 +123,10 @@ fn body(id: &str) -> AnyView {
             </p>
         }
         .into_any(),
-        "about" => view! { <p>"Built with Rust, Leptos 0.8, and an optional Cloudflare Worker API."</p> }
+        "about" => view! {
+            <p>"Built with Rust, Leptos 0.8, and an optional Cloudflare Worker API."</p>
+            <p>"API status endpoint: " <a href="/api/health">"/api/health"</a></p>
+        }
         .into_any(),
         "contact" => view! { <p>"Email " <a href=format!("mailto:{CONTACT_EMAIL}")>{CONTACT_EMAIL}</a> "."</p> }
         .into_any(),

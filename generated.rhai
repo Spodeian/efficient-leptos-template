@@ -6,7 +6,6 @@ file::rename("LICENSE.generated", "LICENSE");
 file::rename("README.generated.md", "README.md");
 file::rename("CHANGELOG.generated.md", "CHANGELOG.md");
 file::rename("ARCHITECTURE.generated.md", "ARCHITECTURE.md");
-file::rename("tools/repo.generated.toml", "tools/repo.toml");
 
 let client = variable::get("client");
 if client == "hydrate" {

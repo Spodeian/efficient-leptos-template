@@ -59,9 +59,14 @@ test("every page passes WCAG 2 A/AA checks in light and dark themes", async ({ p
     expect(light.violations, `${path} (light)`).toEqual([]);
     if (hasWeb) {
       await page.getByRole("button", { name: /theme/i }).click();
-      await expect(page.locator("[data-theme='dark']")).toHaveCount(1);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       const dark = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
       expect(dark.violations, `${path} (dark)`).toEqual([]);
+      if (path === "/") {
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      }
+      await page.evaluate(() => localStorage.removeItem("theme"));
     }
   }
 });

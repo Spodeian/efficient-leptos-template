@@ -11,15 +11,17 @@ A standalone Leptos 0.8 site served at `{{domain}}`.
 {% endif %}{% if include_desktop or include_mobile %}| `native` | The desktop and mobile app: the built site in a Tauri window |
 {% endif %}
 ```bash
-bash scripts/build.sh                 # preview build into dist/
+bash scripts/dev.sh                   # local preview server
+bash scripts/build.sh                 # preview build into dist/public
 wrangler dev --env preview            # serve it
 bash scripts/build.sh production && wrangler deploy
 ```
 
 The build needs{% if client == "csr" %} Trunk,{% endif %}{% if client == "islands" or client == "hydrate" %} `wasm-bindgen` (the version in `Cargo.lock`),{% endif %}{% if include_api %} `worker-build`,{% endif %} Wrangler and, for smaller `wasm`, binaryen's `wasm-opt`.
+Install the Rust CLI tools quickly with `cargo binstall trunk wasm-bindgen-cli worker-build`.
 `scripts/forbidden.txt` lists terms that fail the build.
 
-`e2e/` browses the preview build; `bash tools/local-ci.sh` runs every check.
+`e2e/` browses the preview build; run `cargo test --workspace` and `cargo clippy --workspace` locally.
 
 `bash tools/template-update.sh` brings in what has changed in the template since (needs
 `cargo-generate`); review what it stages, then commit. Keep `.template.toml` committed.
