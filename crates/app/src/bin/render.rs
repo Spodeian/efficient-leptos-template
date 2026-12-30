@@ -80,6 +80,9 @@ mod render {
     /// The `<head>` tags every page shares.
     fn head() -> String {
         let head = concat!(
+            // {%- if client != "none" %}
+            "<script>(function(){try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}})();</script>",
+            // {%- endif %}
             "<link rel=\"stylesheet\" href=\"/kit.css\">",
             "<link rel=\"stylesheet\" href=\"/site.css\">",
             "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">",

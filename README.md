@@ -24,12 +24,21 @@ It asks for:
 Then build and browse it:
 
 ```bash
-bash scripts/build.sh                # preview build into dist/
+bash scripts/dev.sh                  # local preview server
+bash scripts/build.sh                # preview build into dist/public
 wrangler dev --env preview           # serve it locally
+```
+
+Install the optional CLI tools quickly with `cargo-binstall`:
+
+```bash
+cargo binstall trunk wasm-bindgen-cli worker-build
 ```
 
 Projects build with standard Rust and web tools: Trunk for browser-only (`csr`) apps,
 `wasm-bindgen` and `crates/app/src/bin/render.rs` for pre-rendered sites, and Wrangler to deploy.
+If `include_api = false`, `dist/public` is pure static HTML/CSS/WASM and can be deployed to any
+static host (Cloudflare Pages, GitHub Pages, Netlify, or S3).
 
 Each generated project has its own `LICENSE`. The template itself is under `LICENSE-MIT` or
 `LICENSE-APACHE`, at your option. See [ARCHITECTURE.md](ARCHITECTURE.md) and

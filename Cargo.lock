@@ -49,6 +49,7 @@ dependencies = [
  "leptos",
  "leptos_meta",
  "shared",
+ "web-sys",
 ]
 
 [[package]]

@@ -43,12 +43,33 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-      # The same checks as before a merge into dev (tools/ci-steps.sh). Runners have less free
-      # disk than local-ci asks for on a developer's machine.
-      - name: Run tools/local-ci.sh
+      - name: Run checks
         env:
           LOCAL_CI_FREE_KB: "99999999"
-        run: bash tools/local-ci.sh
+        run: |
+          if [ -f tools/local-ci.sh ]; then
+            bash tools/local-ci.sh
+          else
+            mode=ssr
+            [ ! -f Trunk.toml ] || mode=csr
+            cargo deny --all-features check
+            cargo fmt --all -- --check
+            cargo clippy -p shared -p app --all-targets --features "app/$mode" -- -D warnings
+            if [ -f crates/web/src/lib.rs ]; then
+              if grep -q 'client = "islands"' .template.toml 2>/dev/null; then
+                cargo clippy -p app -p web --target wasm32-unknown-unknown --features web/islands -- -D warnings
+              else
+                cargo clippy -p app -p web --target wasm32-unknown-unknown --features web/hydrate -- -D warnings
+              fi
+            elif [ -d crates/web ]; then
+              cargo clippy -p app -p web --target wasm32-unknown-unknown -- -D warnings
+            fi
+            if [ -d crates/api ]; then
+              cargo clippy -p api --all-targets -- -D warnings
+              cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
+            fi
+            cargo test --workspace --features "app/$mode"
+          fi
 
   version-bump-check:
     name: Enforce Version Bump on Main PR

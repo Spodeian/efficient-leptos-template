@@ -12,6 +12,7 @@ publish = false
 leptos = { workspace = true }
 leptos_meta = { workspace = true }
 shared = { workspace = true }
+web-sys = { version = "0.3", features = ["Storage"] }
 
 [features]
 ssr = ["leptos/ssr", "leptos_meta/ssr"]

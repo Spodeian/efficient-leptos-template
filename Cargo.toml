@@ -10,7 +10,7 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
 description = "Standalone Leptos 0.8 starter with accessible shell, theming, and optional Cloudflare Worker API"
-repository = "https://github.com/Spodeian/{{project-name}}"
+repository = "https://github.com/example/{{project-name}}"
 
 [workspace.dependencies]
 leptos = { version = "=0.8.23", default-features = false }
