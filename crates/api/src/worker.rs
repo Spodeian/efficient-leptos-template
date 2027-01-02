@@ -1,18 +1,15 @@
-//! Cloudflare Workers entry point: hands each request to the axum router.
+//! Cloudflare Workers fetch entrypoint delegating `/api/*` to the `axum` router.
+// no-cover-file: wasm32 Cloudflare Worker fetch entrypoint; all routing logic lives in crate::build_router (covered by tests/integration.rs)
 
 use tower_service::Service;
 use worker::{Context, Env, HttpRequest, event};
 
-use crate::{ApiConfig, router};
-
 #[event(fetch)]
 async fn fetch(
     req: HttpRequest,
-    env: Env,
+    _env: Env,
     _ctx: Context,
 ) -> worker::Result<axum::http::Response<axum::body::Body>> {
-    let environment = env
-        .var("ENVIRONMENT")
-        .map_or_else(|_| "unknown".into(), |v| v.to_string());
-    Ok(router(ApiConfig { environment }).call(req).await?)
+    let mut router = crate::build_router();
+    Ok(router.call(req).await.unwrap_or_else(|e| match e {}))
 }

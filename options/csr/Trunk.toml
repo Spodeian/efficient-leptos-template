@@ -1,0 +1,4 @@
+# The shell lives with the browser crate.
+[build]
+target = "crates/web/index.html"
+dist = "dist/public"

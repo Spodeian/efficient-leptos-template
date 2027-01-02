@@ -1,106 +1,79 @@
+// Holds for every generated project, whatever it says: keep these and add your own beside them.
+import { existsSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-/** Waits until hydration has attached event handlers (the app marks <body> when ready). */
-async function ready(page: Page) {
-  await page.waitForFunction(() => document.body.dataset.clientReady === "true");
-}
+// The pages the build listed for search engines; a browser-drawn app built by Trunk lists none.
+const sitemap = "../dist/public/sitemap.xml";
+const paths = existsSync(sitemap)
+  ? [...readFileSync(sitemap, "utf8").matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => new URL(url).pathname)
+  : ["/", "/about", "/contact", "/privacy"];
+const hasWorker = /^main\s*=/m.test(readFileSync("../wrangler.toml", "utf8"));
+const isApp = existsSync("../Trunk.toml");
+const hasWeb = existsSync("../crates/web");
 
-// Every test fails if its page logged an error: hydration mismatches show up here first.
-let errors: string[] = [];
-test.beforeEach(async ({ page }) => {
-  errors = [];
+/** Errors the page logs or throws, such as a failed hydration. */
+function errorsOf(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  page.on("pageerror", (error) => errors.push(error.message));
-});
-test.afterEach(() => {
+  return errors;
+}
+
+test("every page loads with one heading and no errors", async ({ page }) => {
+  expect(paths.length).toBeGreaterThan(1);
+  const errors = errorsOf(page);
+  for (const path of paths) {
+    const response = await page.goto(path, { waitUntil: "networkidle" });
+    expect(response?.status(), path).toBe(200);
+    await expect(page.locator("h1"), path).toHaveCount(1);
+  }
   expect(errors).toEqual([]);
 });
 
-test("home page renders its content before JavaScript runs", async ({ browser }) => {
+test("an unknown address says the page is missing", async ({ page }) => {
+  const response = await page.goto("/no-such-page");
+  // An app serves its shell for every address and draws the message itself.
+  expect(response?.status()).toBe(isApp ? 200 : 404);
+  await expect(page.locator("h1")).toHaveText("Page not found");
+});
+
+test("a site reads without JavaScript", async ({ browser }) => {
+  test.skip(isApp, "an app draws its pages in the browser");
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("/");
-  await expect(page.getByText("Total Items")).toBeVisible();
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.locator("h1"), path).toHaveCount(1);
+  }
   await context.close();
 });
 
-test("an added item survives a reload (local-first storage)", async ({ page }) => {
-  await page.goto("/");
-  await ready(page);
-  const title = `E2E item ${Date.now()}`;
-
-  await page.getByLabel("Title").fill(title);
-  await page.getByRole("button", { name: "Add Item" }).click();
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
-
-  await page.reload();
-  await ready(page);
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
-});
-
-test("navigation reaches every page", async ({ page }) => {
-  await page.goto("/");
-  await ready(page);
-  for (const name of ["Analytics", "About"]) {
-    await page.getByRole("link", { name, exact: true }).first().click();
-    await expect(page).toHaveTitle(new RegExp(`^${name} \|`));
-  }
-});
-
-test("every page has exactly one top-level heading", async ({ page }) => {
-  for (const path of ["/", "/analytics", "/about", "/404"]) {
+test("every page passes WCAG 2 A/AA checks in light and dark themes", async ({ page }) => {
+  for (const path of paths) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 }), path).toHaveCount(1);
-  }
-  // /404 answers with status 404, which Chrome logs as a console error; that one is expected.
-  errors = errors.filter((e) => !e.includes("404 (Not Found)"));
-});
-
-test("unknown paths get the 404 page", async ({ page }) => {
-  const response = await page.goto("/no-such-page");
-  expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  // Chrome logs the 404 document itself as a console error; that one is expected.
-  errors = errors.filter((e) => !e.includes("404 (Not Found)"));
-});
-
-// Every theme must pass WCAG 2 A/AA automated checks on every page. Each page loads once and
-// the real theme control is clicked to cycle dark, light, high-contrast-dark and
-// high-contrast-light, so axe sees the control describing the active theme; a saved choice being
-// restored on load is checked separately below.
-const themes = ["dark", "light", "high-contrast-dark", "high-contrast-light"];
-for (const path of ["/", "/analytics", "/about"]) {
-  test(`${path} in every theme has no detectable accessibility violations`, async ({ page }) => {
-    await page.addInitScript(() => {
-      // Report storage as evictable so the storage warning banner always renders and is
-      // checked too (whether a browser grants persistence varies between machines).
-      StorageManager.prototype.persisted = async () => false;
-    });
-    await page.goto(path);
-    await ready(page);
-    await expect(page.getByRole("button", { name: "Request Persistence" })).toBeVisible();
-    const toggle = page.getByRole("button", { name: /^Theme selector/ }).first();
-    for (const [i, theme] of themes.entries()) {
-      if (i > 0) await toggle.click();
-      await expect(page.locator("html"), theme).toHaveAttribute("data-theme", theme);
-      // Let colour transitions finish: axe would otherwise read blended mid-transition colours.
-      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-      expect(results.violations, `${path} in the ${theme} theme`).toEqual([]);
+    await expect(page.locator("h1")).toHaveCount(1);
+    const light = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(light.violations, `${path} (light)`).toEqual([]);
+    if (hasWeb) {
+      await page.getByRole("button", { name: /theme/i }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      const dark = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(dark.violations, `${path} (dark)`).toEqual([]);
+      if (path === "/") {
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      }
+      await page.evaluate(() => localStorage.removeItem("theme"));
     }
-  });
-}
-
-test("a saved theme is restored after a reload", async ({ page }) => {
-  await page.goto("/");
-  await ready(page);
-  for (const theme of themes) {
-    await page.evaluate((t) => localStorage.setItem("serverless_leptos_theme", t), theme);
-    await page.reload();
-    await ready(page);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   }
+});
+
+test("the API health endpoint returns ok", async ({ request }) => {
+  test.skip(!hasWorker, "no Worker");
+  const response = await request.get("/api/health");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ status: "ok" });
 });

@@ -1,0 +1,16 @@
+name = "{{project-name}}"
+compatibility_date = "2026-11-23"
+workers_dev = true
+
+# No Worker code: Cloudflare serves the built files.
+[assets]
+directory = "dist/public"
+not_found_handling = "{% if client == 'csr' %}single-page-application{% else %}404-page{% endif %}"
+
+[observability]
+enabled = true
+
+[env.preview]
+name = "{{project-name}}-preview"
+workers_dev = true
+routes = []

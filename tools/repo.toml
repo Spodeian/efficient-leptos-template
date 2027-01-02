@@ -5,12 +5,7 @@ live_client_site = false
 coverage = 28 # total line coverage (28.89%); a release may not fall more than a point below it
 
 [classes]
-critical = ["crates/api/"] # enquiries
+critical = ["crates/api/"] # health endpoint & router
 standard = []
-surface = ["crates/app/", "crates/desktop/", "crates/ssg/", "crates/web/"]
+surface = ["crates/app/", "crates/web/"]
 experiment = []
-
-[[gap]]
-check = "wasm browser tests"
-reason = "CHROMEDRIVER not configured on this machine"
-review = "2027-01-15"

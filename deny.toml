@@ -1,9 +1,10 @@
-# cargo-deny configuration. CI runs `cargo deny check licenses`.
+# cargo-deny configuration for standalone public template.
 
 [graph]
 all-features = true
 
 [licenses]
+private = { ignore = true }
 version = 2
 confidence-threshold = 0.8
 allow = [
@@ -18,15 +19,21 @@ allow = [
     "MPL-2.0",
     "CC0-1.0",
     "BSL-1.0",
-    # This workspace's own crates and other spodeian-core git dependencies.
-    "PolyForm-Noncommercial-1.0.0",
 ]
 
 [advisories]
 version = 2
 yanked = "warn"
-# No fixed release was resolvable on 2026-12-06 (spodeian-meta PROGRESS.md, P2b-1). Remove each entry when fixed.
 ignore = [
-    { id = "RUSTSEC-2026-0592", reason = "no fix available yet: Stack overflow in `Url::origin()` on nested `blob:` URLs" },
-    { id = "RUSTSEC-2026-0594", reason = "no fix available yet: Private cookie nonces can repeat in processes that fork" },
+    { id = "RUSTSEC-2026-0592", reason = "no fix available yet: Stack overflow in `Url::origin()` on nested `blob:` URLs; review by 2027-04-24" },
+    { id = "RUSTSEC-2026-0594", reason = "no fix available yet: Private cookie nonces can repeat in processes that fork; review by 2027-04-24" },
 ]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

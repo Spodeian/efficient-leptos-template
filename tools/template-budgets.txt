@@ -1,0 +1,6 @@
+# Gzipped bytes of each WebAssembly bundle: the largest any option set built, 2026-12-24.
+# Reference sizes for standalone template builds.
+islands 26888
+hydrate 134410
+csr 95670
+worker-api 191464

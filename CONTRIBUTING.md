@@ -1,4 +1,4 @@
-# Contributing & Noncommercial Contributor Agreement
+# Contributing & Contributor Agreement
 
 Thank you for contributing to this Spodeian project (`Copyright 2026 Liam (https://github.com/Spodeian)`).
 
@@ -7,14 +7,13 @@ Thank you for contributing to this Spodeian project (`Copyright 2026 Liam (https
 - Target the `dev` branch for all pull requests (`main` is reserved for reviewed releases).
 - Ensure formatting (`cargo fmt --check`), lints (`cargo clippy --workspace --all-targets -- -D warnings`), docs (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --workspace`), and tests (`cargo test --workspace`) pass before opening a PR.
 
-## Contributor License Agreement (CLA)
+## Licensing of contributions
 
-This repository is licensed under **PolyForm Noncommercial 1.0.0** (`PolyForm-Noncommercial-1.0.0`). Because PolyForm Noncommercial restricts commercial use and permits the project maintainer to grant separate commercial licenses:
+This repository is licensed under `MIT OR Apache-2.0`.
 
-1. **License Grant:** By submitting a pull request, patch, or other contribution to this repository, you grant **Liam (https://github.com/Spodeian)** and recipients of software distributed by the project a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright and patent license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, and distribute your contributions under **PolyForm Noncommercial 1.0.0** as well as any separate commercial or dual license offered by the maintainer.
-2. **Originality & Authority (DCO):** You represent that each contribution is your original creation (or that you hold sufficient rights to grant the license above) and that you are legally entitled to submit it. Include `Signed-off-by: Name <email>` in commit messages when applicable.
-3. **No Obligation:** You retain copyright in your original contributions, and neither party is obligated to accept or use any submission.
+1. **Inbound equals outbound:** unless you state otherwise, any contribution you intentionally submit for inclusion, as defined in the Apache-2.0 license, is dual licensed `MIT OR Apache-2.0`, without additional terms.
+2. **Originality & Authority (DCO):** you represent that each contribution is your original creation (or that you hold sufficient rights to license it this way) and that you are legally entitled to submit it. Include `Signed-off-by: Name <email>` in commit messages when applicable.
 
 ## Template placeholders
 
-`wrangler.toml` and `crates/desktop/tauri.conf.json` hold `{{project-name}}`, which cargo-generate fills in. CI in this repo fills it in before deploying (`static.yml`) and before the mobile check (`mobile.yml`). Desktop builds accept the raw placeholder, but Tauri's mobile entry point does not: to run `cargo tauri android dev` or `cargo tauri ios dev` in this repo, replace the placeholder in `tauri.conf.json` locally and do not commit that change.
+Files hold `{{…}}` placeholders that cargo-generate fills in; see [ARCHITECTURE.md](ARCHITECTURE.md).
